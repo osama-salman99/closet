@@ -386,6 +386,8 @@
     if (still) { v.pause(); }
   }
   function roll(v) {
+    // Playing on: the angle the finger asked for no longer holds, or every new round would jump back to it.
+    v.closetWant = null;
     var play = v.play();
     if (play && play.catch) { play.catch(function () {}); }
   }
@@ -406,7 +408,7 @@
     // One seek at a time: the next goes where the finger is by then, so a fast drag never queues up behind.
     var follow = function () {
       var t = aimOf(v);
-      if (t != null && !v.seeking && Math.abs(v.currentTime - t) > 0.03) { v.currentTime = t; }
+      if (t != null && v.paused && !v.seeking && Math.abs(v.currentTime - t) > 0.03) { v.currentTime = t; }
     };
     v.addEventListener('seeked', follow);
     v.addEventListener('loadedmetadata', follow);
