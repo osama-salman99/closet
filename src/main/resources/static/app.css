@@ -142,8 +142,13 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
 .tools { display: flex; align-items: center; gap: 12px; }
 
-/* What is left of today's free pictures: a cell that empties like a battery, and the number of looks. */
-.free { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* What is left of today's free outfit pictures: a cell that empties like a battery, and the number of outfits.
+   A button: it opens the day's usage. */
+.free { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; margin-right: -12px; border: 0; border-radius: 22px; background: none;
+    font: inherit; font-size: 14px; font-weight: 700; color: var(--soft); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation;
+    transition: background-color 150ms ease; }
+.free:active { background: rgba(var(--lift), .1); }
+.free:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .free .cell { width: 34px; height: 14px; border-radius: 5px; border: 1.5px solid rgba(var(--lift), .34); padding: 1.5px; display: block; }
 .free .cell i { display: block; height: 100%; width: var(--left, 100%); min-width: 2px; border-radius: 2.5px; background: var(--gold-ink); transition: width 400ms ease; }
 .free.low .cell i { background: var(--ember); }
@@ -385,6 +390,26 @@ h2::before {
 button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .shot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .form { display: flex; flex-direction: column; gap: 14px; }
+/* The day's usage: one card per kind of picture, a big number left, a bar that empties, when it comes back. */
+.usage .body { display: grid; gap: 12px; }
+.meter { padding: 16px; border-radius: 18px; background: rgba(var(--lift), .05); border: 1px solid rgba(var(--lift), .1); }
+.mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mhead h4 { margin: 0; font-size: 15px; font-weight: 700; }
+.mtag { font-size: 12px; font-weight: 800; letter-spacing: .02em; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-ink); }
+.meter.paid .mtag { background: rgba(var(--lift), .1); color: var(--text); }
+.mbig { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.mbig b { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.mbig span { font-size: 15px; font-weight: 600; color: var(--soft); }
+.mbar { height: 8px; margin-top: 12px; border-radius: 4px; background: rgba(var(--lift), .12); overflow: hidden; }
+.mbar i { display: block; height: 100%; border-radius: 4px; background: var(--gold-ink); transition: width 400ms ease; }
+.meter.low .mbar i { background: var(--ember); }
+.meter.none .mbig b { color: var(--soft); }
+.mfoot { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.mstats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--lift), .1); }
+.mstat { display: flex; flex-direction: column; gap: 2px; }
+.mstat b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mstat span { font-size: 12px; font-weight: 600; color: var(--soft); }
+
 .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .fld > span { font-size: 13px; font-weight: 700; color: var(--soft); }
 .fld input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(var(--lift), .16); background: rgba(var(--lift), .05);
@@ -408,6 +433,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
     .place:not(.on):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .piece.add:not(:disabled):hover .pic, button.shot:hover { border-color: var(--gold); color: var(--gold-ink); }
     .more:hover { background: rgba(12, 16, 22, .95); }
+    .free:hover { background: rgba(var(--lift), .07); }
     .sheet .tb:not(:disabled):hover { opacity: .75; }
     .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover { border-color: rgba(var(--lift), .34); }
 }
@@ -429,6 +455,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 
 @media (prefers-reduced-motion: reduce) {
     .field, .veil::before, .shot .reading { animation: none; }
+    .mbar i, .free { transition: none; }
     .btn, .btn.primary:hover, .btn:active, .piece .pic, .look { transition: none; transform: none; }
 }
 

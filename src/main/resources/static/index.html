@@ -71,7 +71,7 @@
     <div class="barline">
       <h1><span class="logo" aria-hidden="true"></span>Closet</h1>
       <div class="tools">
-        <div class="free" id="free" role="img" hidden><span class="cell" aria-hidden="true"><i id="free-bar"></i></span><span id="free-text" aria-hidden="true"></span></div>
+        <button class="free" id="free" type="button" hidden><span class="cell" aria-hidden="true"><i id="free-bar"></i></span><span id="free-text"></span></button>
       </div>
     </div>
     <div id="problem" class="notice" role="alert" hidden></div>
@@ -578,9 +578,10 @@
     free.hidden = false;
     free.classList.toggle('low', looks > 0 && looks <= 8);
     free.classList.toggle('none', looks < 1);
-    $('free-bar').style.setProperty('--left', Math.max(0, Math.min(100, Math.round(looks / FULL * 100))) + '%');
-    $('free-text').textContent = looks > 0 ? looks + ' left' : 'Back ' + clock(data.free.resets);
-    free.setAttribute('aria-label', looks > 0 ? looks + ' free looks left today' : 'No free looks left today, back at ' + clock(data.free.resets));
+    $('free-bar').style.setProperty('--left', share(looks, data.free.perDay || FULL) + '%');
+    $('free-text').textContent = looks > 0 ? looks + ' outfits left' : 'More at ' + clock(data.free.resets);
+    free.setAttribute('aria-label', (looks > 0 ? looks + ' free outfits left today' : 'No free outfits left today, more at ' + clock(data.free.resets)) + '. Show usage');
+    if (sheet && sheet.mode === 'usage') { sheet.draw(); }
   }
 
   function render() {
@@ -1061,6 +1062,103 @@
     panel.focus({ preventScroll: true });
   }
 
+  // ── What is left today, and what it costs: the free outfit pictures and the paid turning videos ──
+  function share(left, of) { return Math.max(0, Math.min(100, Math.round(left / Math.max(1, of) * 100))); }
+  function meter(title, tag, paid) {
+    var box = el('section', 'meter' + (paid ? ' paid' : ''));
+    var head = el('div', 'mhead');
+    head.appendChild(el('h4', null, title));
+    var t = el('span', 'mtag', tag);
+    head.appendChild(t);
+    box.appendChild(head);
+    var big = el('div', 'mbig');
+    var n = el('b'), of = el('span');
+    big.appendChild(n); big.appendChild(of);
+    box.appendChild(big);
+    var bar = el('div', 'mbar');
+    bar.setAttribute('aria-hidden', 'true');
+    var fill = el('i');
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    var foot = el('div', 'mfoot');
+    box.appendChild(foot);
+    return { box: box, tag: t, n: n, of: of, fill: fill, foot: foot };
+  }
+  function stat(label) {
+    var s = el('div', 'mstat');
+    var v = el('b');
+    s.appendChild(v);
+    s.appendChild(el('span', null, label));
+    return { box: s, v: v };
+  }
+  function openUsage() {
+    if (!data) { return; }
+    closeSheet(true);
+    var scrim = el('div', 'scrim'), panel = el('div', 'sheet usage');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'sheet-title');
+    panel.tabIndex = -1;
+    var grip = el('div', 'grip');
+    var grab = el('div', 'grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grip.appendChild(grab);
+    var top = el('div', 'stop');
+    var gap = el('span', 'tb l');
+    gap.setAttribute('aria-hidden', 'true');
+    var title = el('h3', null, 'Today');
+    title.id = 'sheet-title';
+    var done = el('button', 'tb r', 'Done');
+    done.type = 'button';
+    top.appendChild(gap); top.appendChild(title); top.appendChild(done);
+    grip.appendChild(top);
+    panel.appendChild(grip);
+    var body = el('div', 'body');
+    var looks = meter('Outfit pictures', 'Free');
+    var clips = meter('Turning videos', '', true);
+    var month = el('div', 'mstats');
+    var made = stat('videos this month'), spent = stat('spent this month');
+    month.appendChild(made.box); month.appendChild(spent.box);
+    clips.box.appendChild(month);
+    body.appendChild(looks.box);
+    body.appendChild(clips.box);
+    panel.appendChild(body);
+
+    var me = { mode: 'usage', panel: panel, scrim: scrim };
+    me.draw = function () {
+      var f = data.free, per = f.perDay || FULL;
+      looks.n.textContent = f.looks;
+      looks.of.textContent = 'of ' + per + ' left';
+      looks.fill.style.width = share(f.looks, per) + '%';
+      looks.box.classList.toggle('low', f.looks > 0 && f.looks <= 8);
+      looks.box.classList.toggle('none', f.looks < 1);
+      looks.foot.textContent = 'Back to ' + per + ' at ' + clock(f.resets);
+      var c = data.spins || {}, cper = c.perDay || 6;
+      clips.tag.textContent = (c.price || '') + ' each';
+      clips.tag.hidden = !c.price;
+      clips.n.textContent = c.ready ? c.left : 0;
+      clips.of.textContent = 'of ' + cper + ' left';
+      clips.fill.style.width = share(c.ready ? c.left : 0, cper) + '%';
+      clips.box.classList.toggle('none', !c.ready || c.left < 1);
+      clips.foot.textContent = c.ready ? 'Back to ' + cper + ' at ' + clock(f.resets) : 'Not set up';
+      made.v.textContent = c.month || 0;
+      spent.v.textContent = c.monthCost || '0';
+    };
+    me.draw();
+    sheet = me;
+    done.addEventListener('click', function () { closeSheet(); });
+    scrim.addEventListener('click', function () { closeSheet(); });
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); } });
+    document.documentElement.appendChild(scrim);
+    document.documentElement.appendChild(panel);
+    requestAnimationFrame(function () { scrim.classList.add('on'); });
+    if (window.osmosisSheet) {
+      panel.classList.add('on');
+      osmosisSheet(panel, { body: body, grips: '.grip', close: function (ms) { closeSheet(false, ms); } }).open();
+    } else { requestAnimationFrame(function () { panel.classList.add('on'); }); }
+    panel.focus({ preventScroll: true });
+  }
+
   // A bare number is a price in euros.
   function priced(text) { return /^\d+([.,]\d{1,2})?$/.test(text || '') ? '€' + text : (text || ''); }
 
@@ -1084,6 +1182,7 @@
   $('forget').addEventListener('click', forgetLook);
   $('spin').addEventListener('click', spinIt);
   $('zoom').addEventListener('click', enlarge);
+  $('free').addEventListener('click', openUsage);
   turnByHand($('mirror'), function () {
     var made = madeLook();
     if (busy || !made || !made.spin || made.turning) { return null; }

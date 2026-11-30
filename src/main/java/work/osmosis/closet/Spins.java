@@ -73,6 +73,28 @@ public class Spins {
         return price;
     }
 
+    /** Clips made this calendar month (UTC), counted from each day's count. */
+    public int madeThisMonth() {
+        String month = "spins-" + java.time.YearMonth.now(ZoneOffset.UTC) + "-";
+        return settings.findByNameStartingWith(month).stream().map(Setting::getValue).mapToInt(v -> {
+            try {
+                return Integer.parseInt(v.strip());
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }).sum();
+    }
+
+    /** What this many clips cost, written like the price ("$0.35" times 2 is "$0.70"); null when the price is not a number. */
+    public String cost(int clips) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\D*?)(\\d+(?:\\.\\d+)?)(.*)$").matcher(price.strip());
+        if (!m.matches()) {
+            return null;
+        }
+        java.math.BigDecimal each = new java.math.BigDecimal(m.group(2));
+        return m.group(1) + each.multiply(java.math.BigDecimal.valueOf(clips)).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + m.group(3);
+    }
+
     public int leftToday() {
         return Math.max(0, PER_DAY - madeToday() - turning.size());
     }

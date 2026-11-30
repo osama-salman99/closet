@@ -269,8 +269,17 @@ public class ApiController {
             }
         }
         out.put("looks", ls);
-        out.put("free", Map.of("looks", allowance.looksLeft(), "resets", Allowance.nextReset()));
-        out.put("spins", Map.of("ready", spins.ready(), "left", spins.leftToday(), "price", spins.price()));
+        // What today's free pictures and the paid clips allow, and what the clips cost this month.
+        out.put("free", Map.of("looks", allowance.looksLeft(), "perDay", Allowance.PER_DAY / Allowance.PER_LOOK, "resets", Allowance.nextReset()));
+        int month = spins.madeThisMonth();
+        Map<String, Object> clips = new LinkedHashMap<>();
+        clips.put("ready", spins.ready());
+        clips.put("left", spins.leftToday());
+        clips.put("perDay", Spins.PER_DAY);
+        clips.put("price", spins.price());
+        clips.put("month", month);
+        clips.put("monthCost", spins.cost(month));
+        out.put("spins", clips);
         if (made != null) {
             out.put("made", made);
         }

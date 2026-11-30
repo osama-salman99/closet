@@ -116,6 +116,20 @@ class ApiTest {
         mvc.perform(get("/pictures/00000000-0000-0000-0000-000000000000.jpg").cookie(OWNER)).andExpect(status().isNotFound());
     }
 
+    /** The usage panel's numbers: free outfits a day, turning videos left today, and those made and paid for this month. */
+    @Test
+    void theStateSaysWhatIsLeftAndWhatTheVideosCostThisMonth() throws Exception {
+        String month = java.time.YearMonth.now(java.time.ZoneOffset.UTC).toString();
+        String before = java.time.YearMonth.now(java.time.ZoneOffset.UTC).minusMonths(1).toString();
+        jdbc.update("INSERT INTO setting (name, setting_value) VALUES (?, '2'), (?, '1'), (?, '5')",
+                "spins-" + month + "-01", "spins-" + month + "-02", "spins-" + before + "-28");
+        String s = state();
+        assertThat((Integer) JsonPath.read(s, "$.free.perDay")).isEqualTo(83);
+        assertThat((Integer) JsonPath.read(s, "$.spins.perDay")).isEqualTo(6);
+        assertThat((Integer) JsonPath.read(s, "$.spins.month")).isEqualTo(3);
+        assertThat((String) JsonPath.read(s, "$.spins.monthCost")).isEqualTo("$1.05");
+    }
+
     /** A Closet whose places were drawn with older words gets them drawn again, so the twin stops looking pasted in. */
     @Test
     void placesDrawnTheOldWayAreDrawnAgain() throws Exception {
