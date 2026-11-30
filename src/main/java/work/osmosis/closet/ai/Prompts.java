@@ -56,6 +56,17 @@ public final class Prompts {
                 + "Photorealistic photograph, natural fabric texture and folds.";
     }
 
+    /** What the video model is told: one full, even turn on the spot, everything else still. */
+    public static String spin(List<Garment> worn) {
+        String clothes = worn.isEmpty() ? "The clothes" : "The clothes (" + String.join(", ", worn.stream().map(g -> g.getWords().strip()).toList()) + ")";
+        return "The person in the picture slowly turns on the spot through one full circle at an even speed: first showing one side, "
+                + "then the back, then the other side, and ends facing the camera exactly as in the first picture. "
+                + "The person stays upright with arms loose at the sides and feet in the same spot. "
+                + "The camera does not move, and everything around the person stays perfectly still. "
+                + clothes + " stay exactly the same all the way round. "
+                + "Sound: quiet background only, no music and no speech.";
+    }
+
     /** A garment photographed any which way (image 1), redrawn as a tidy product picture for its card. */
     public static String card(String words, String slot) {
         if ("shoes".equals(slot)) {

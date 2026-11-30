@@ -47,6 +47,10 @@ public class Look {
     @Column(nullable = false, columnDefinition = "double precision default 0")
     private double seconds;
 
+    /** The clip of this look turning round once, when one was made (a paid extra, so only on request). */
+    @Column(name = "spin_file", length = 60)
+    private String spin;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -83,5 +87,7 @@ public class Look {
     public Long getCoat() { return coat; }
     public String getFile() { return file; }
     public double getSeconds() { return seconds; }
+    public String getSpin() { return spin; }
+    public void setSpin(String spin) { this.spin = spin; }
     public Instant getCreatedAt() { return createdAt; }
 }

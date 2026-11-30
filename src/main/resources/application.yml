@@ -54,6 +54,11 @@ closet:
     # both from /root/.secrets/closet.env.
     url: ${CLOSET_AI_URL:}
     token: ${CLOSET_AI_TOKEN:}
+  spin:
+    # The clip of a look turning round: Google's video model on your own key, from /root/.secrets/gemini.env.
+    # Paid per clip; without the key the page simply has no Spin button.
+    key: ${GEMINI_API_KEY:}
+    price: "$0.35"
 
 osmosis:
   auth:

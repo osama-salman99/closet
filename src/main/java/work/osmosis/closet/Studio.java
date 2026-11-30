@@ -197,6 +197,7 @@ public class Studio {
             for (Look look : looks.findAllByTopOrBottomOrShoesOrCoat(id, id, id, id)) {
                 looks.delete(look);
                 pictures.delete(look.getFile());
+                pictures.delete(look.getSpin());
             }
             garments.delete(g);
             pictures.delete(g.getCard());

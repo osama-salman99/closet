@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -36,5 +38,22 @@ public class PictureController {
                 .contentType(name.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG)
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
                 .body(Files.readAllBytes(file));
+    }
+
+    /**
+     * A look's clip. Answered as a file, so a phone can ask for parts of it (iPhones play no video they cannot
+     * fetch in ranges).
+     */
+    @GetMapping("/pictures/{name:[0-9a-f-]{36}\\.mp4}")
+    @RequiresPrivilege("closet:view")
+    public ResponseEntity<Resource> clip(@PathVariable String name) {
+        Path file = pictures.file(name);
+        if (!Files.isRegularFile(file)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("video/mp4"))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(new FileSystemResource(file));
     }
 }

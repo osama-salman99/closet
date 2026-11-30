@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import work.osmosis.closet.Pictures;
+import work.osmosis.closet.Spins;
 import work.osmosis.closet.Studio;
 import work.osmosis.closet.ai.Allowance;
 import work.osmosis.closet.domain.Garment;
@@ -45,9 +46,11 @@ public class ApiController {
     private final PlaceRepository places;
     private final GarmentRepository garments;
     private final LookRepository looks;
+    private final Spins spins;
 
     public ApiController(Studio studio, Pictures pictures, Allowance allowance, TwinPictureRepository twins,
-            PlaceRepository places, GarmentRepository garments, LookRepository looks) {
+            PlaceRepository places, GarmentRepository garments, LookRepository looks, Spins spins) {
+        this.spins = spins;
         this.studio = studio;
         this.pictures = pictures;
         this.allowance = allowance;
@@ -105,7 +108,15 @@ public class ApiController {
         looks.findById(id).ifPresent(look -> {
             looks.delete(look);
             pictures.delete(look.getFile());
+            pictures.delete(look.getSpin());
         });
+        return state(null);
+    }
+
+    /** Starts the clip of this look turning round (paid, so the page has asked first). It arrives in a later answer. */
+    @PostMapping("/api/looks/{id}/spin")
+    public Map<String, Object> spin(@PathVariable long id) {
+        spins.start(id);
         return state(null);
     }
 
@@ -241,11 +252,18 @@ public class ApiController {
                 m.put("coat", l.getCoat());
                 m.put("file", l.getFile());
                 m.put("seconds", l.getSeconds());
+                m.put("spin", l.getSpin());
+                if (spins.turning(l.getId())) {
+                    m.put("turning", true);
+                } else if (l.getSpin() == null && spins.problem(l.getId()) != null) {
+                    m.put("spinProblem", spins.problem(l.getId()));
+                }
                 ls.add(m);
             }
         }
         out.put("looks", ls);
         out.put("free", Map.of("looks", allowance.looksLeft(), "resets", Allowance.nextReset()));
+        out.put("spins", Map.of("ready", spins.ready(), "left", spins.leftToday(), "price", spins.price()));
         if (made != null) {
             out.put("made", made);
         }

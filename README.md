@@ -26,12 +26,22 @@ piece from; its card is the same piece redrawn flat on white. The main colour is
 answering, the photo itself becomes the card, so a piece can always be added. The picked piece shows a button to
 rename it, reword it or remove it; removing a piece removes the looks it was in.
 
+## The spin
+
+A finished look can be turned round once: a five-second clip from Google's video model (Gemini Omni Flash) on the
+owner's own Google AI Studio key (`GEMINI_API_KEY` in `/root/.secrets/gemini.env`). This is the one part that costs
+money, about 35 cents a clip, so the Spin button says the price before the second tap makes it, a look gets one clip
+and keeps it, and no more than six are made in a day. The model only makes upright 9:16 video, so the middle of the
+look goes out (`Spins.upright`) and the page plays the clip over the middle of the still picture. A clip takes about
+half a minute: it is made in the background and the page asks every few seconds until it is there. Without the key
+there is no Spin button.
+
 ## Where things live
 
 | What | Where |
 |---|---|
 | Wardrobe, places, looks, today's use | PostgreSQL database `closet` |
-| Every picture | `/opt/closet/data/pictures` (shared by both running copies) |
+| Every picture and clip | `/opt/closet/data/pictures` (shared by both running copies) |
 | Worker address and token | `/root/.secrets/closet.env` (`CLOSET_AI_URL`, `CLOSET_AI_TOKEN`) |
 
 The owner's description and any ready-made twin pictures are handed over on the server, never in this code:

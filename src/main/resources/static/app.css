@@ -254,6 +254,28 @@ h2::before {
 .forget:active { transform: scale(.96); }
 .forget:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+/* Spin: in the mirror's other corner. It plays the look's clip, or has one made once its price was shown. */
+.spin { position: absolute; z-index: 4; right: 10px; bottom: 10px; min-width: 44px; height: 44px; border-radius: 22px; padding: 0 14px 0 11px;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA; font: inherit; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+.spin svg { flex: none; }
+.spin.sure { background: var(--gold); border-color: transparent; color: #0D1030; }
+.spin[aria-pressed="true"] { background: rgba(242, 244, 250, .92); border-color: transparent; color: #0D1030; }
+.spin:disabled { opacity: .7; cursor: default; }
+.spin:active { transform: scale(.96); }
+.spin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* The clip is upright (9:16) and the mirror 3:4: it covers the middle three quarters, full height, and the picture
+   under it, the same scene, shows at both sides; its edges fade into it. */
+.mirror > video.clip { position: absolute; top: 0; left: 12.5%; width: 75%; height: 100%; object-fit: cover; display: block; z-index: 1;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+    animation: closet-fade 200ms ease-out; }
+/* In the strip, a look that has a clip carries the turning arrow. */
+.look { position: relative; }
+.look .turns { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(10, 12, 22, .62); color: #F2F4FA; }
+.look .turns svg { width: 15px; height: 15px; }
+.viewer video { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
+
 /* The looks made so far, newest on top; the strip scrolls on its own, as tall as the mirror. */
 .looks { display: flex; flex-direction: column; gap: 8px; align-self: stretch; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
     padding: 2px; margin: -2px; }

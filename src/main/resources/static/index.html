@@ -86,6 +86,7 @@
           <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
           <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
           <button class="forget" id="forget" type="button" aria-label="Forget this look" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
+          <button class="spin" id="spin" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="spin-text">Spin</span></button>
         </div>
         <div class="looks" id="looks" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i></span></div>
       </div>
@@ -126,7 +127,13 @@
   var busySince = 0, busyTimer = null;
   var shown = null;          // the picture in the mirror
   var sureUntil = 0, sureTimer = null;   // Forget asks once more for a moment
+  var spinSureUntil = 0, spinSureTimer = null;   // so does Spin, with its price
+  var playing = null;        // the look whose clip is turning in the mirror
+  var wanted = {};           // looks whose clip was asked for here: it plays once it arrives
+  var turnSince = {};        // when each clip being made was first seen, for the seconds on the mirror
+  var turnTimer = null, askTimer = null;
   var SLOTS = [['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes'], ['coat', 'Coat']];
+  var TURN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var STATES = [['owned', 'Owned'], ['ordered', 'Ordered'], ['wish', 'Wish']];
   var sheet = null;          // the open sheet: a new piece, or one being changed
   var drafts = {};           // a new piece half filled in, per slot, so closing the sheet loses nothing
@@ -264,7 +271,7 @@
         // Coming back to the app asks again; an unchanged answer keeps the page as drawn, so nothing flickers.
         var waitOpening = drewKept;
         drewKept = false;
-        if (JSON.stringify(answer) === lastAnswer) { return; }
+        if (JSON.stringify(answer) === lastAnswer) { watchSpins(); return; }
         var draw = function () { take(answer); render(); };
         if (waitOpening && window.osmosisStartDone) { return window.osmosisStartDone.then(draw); }
         draw();
@@ -347,10 +354,65 @@
     if (img.decode) { img.decode().then(put, put); } else { img.onload = put; img.onerror = put; }
   }
 
+  function clipOf(file, poster) {
+    var v = document.createElement('video');
+    v.className = 'clip';
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
+    v.preload = 'auto';
+    v.disablePictureInPicture = true;
+    if (poster) { v.poster = '/pictures/' + poster; }
+    v.src = '/pictures/' + file;
+    return v;
+  }
+  function turn(look) {
+    var mirror = $('mirror'), now = mirror.querySelector('video.clip');
+    var want = look && look.spin && playing === look.id ? look.spin : null;
+    if (now && now.dataset.file === want) { return; }
+    if (now) { now.remove(); }
+    if (!want) { return; }
+    var v = clipOf(want, look.file);
+    v.dataset.file = want;
+    mirror.appendChild(v);
+    var play = v.play();
+    if (play && play.catch) { play.catch(function () {}); }
+  }
+
+  // Clips being made: the page asks again every few seconds until none is, and counts the seconds meanwhile.
+  function watchSpins() {
+    var turning = data ? data.looks.filter(function (l) { return l.turning; }) : [];
+    var seen = {};
+    turning.forEach(function (l) { seen[l.id] = turnSince[l.id] || performance.now(); });
+    turnSince = seen;
+    if (data) {
+      data.looks.forEach(function (l) {
+        if (!wanted[l.id] || l.turning) { return; }
+        delete wanted[l.id];
+        // It is there: it plays, if its look is still the one in the mirror.
+        if (l.spin) { var made = madeLook(); if (made && made.id === l.id) { playing = l.id; } }
+        else if (l.spinProblem) { problem(l.spinProblem); }
+      });
+    }
+    clearTimeout(askTimer);
+    clearInterval(turnTimer);
+    if (!turning.length) { return; }
+    askTimer = setTimeout(function () { if (document.visibilityState === 'visible') { load(); } }, 3000);
+    turnTimer = setInterval(drawTurning, 500);
+  }
+  function drawTurning() {
+    var made = data && madeLook();
+    if (busy !== 'wear' && made && made.turning) {
+      $('veil-text').textContent = 'Turning ' + Math.max(1, Math.round((performance.now() - (turnSince[made.id] || performance.now())) / 1000)) + ' s';
+    }
+  }
+
   var looksDrawn = null, pickDrawn = null, twinsDrawn = null;
 
   function drawLooks() {
-    var key = JSON.stringify(data.looks.map(function (l) { return l.id; }));
+    var key = JSON.stringify(data.looks.map(function (l) { return [l.id, !!l.spin]; }));
     var box = $('looks');
     if (key !== looksDrawn) {
       looksDrawn = key;
@@ -363,6 +425,8 @@
         var where = place(l.place);
         b.setAttribute('aria-label', names.join(', ') + (where ? ', ' + where.name : ''));
         b.appendChild(picture(l.file, ''));
+        // A look that can turn says so.
+        if (l.spin) { var mark = el('span', 'turns'); mark.setAttribute('aria-hidden', 'true'); mark.innerHTML = TURN; b.appendChild(mark); }
         box.appendChild(b);
       });
       // Until there are a few looks, empty frames say where they will go.
@@ -511,10 +575,29 @@
     drawLooks();
     drawPick();
 
+    watchSpins();
+    if (!made || playing !== made.id) { playing = null; }
+    turn(made);
+    var turning = !!made && !!made.turning;
     $('zoom').hidden = !!busy;
-    $('veil').hidden = busy !== 'wear';
+    $('veil').hidden = busy !== 'wear' && !turning;
+    drawTurning();
+    // Spin: plays the look's clip; a look without one can have it made, for a price said before the second tap.
+    var spins = data.spins || { ready: false, left: 0, price: '' };
+    var spin = $('spin'), spinSure = Date.now() < spinSureUntil;
+    spin.hidden = !made || !!busy || turning || (!made.spin && !spins.ready);
+    if (made && made.spin) {
+      $('spin-text').textContent = playing === made.id ? 'Still' : 'Spin';
+      spin.disabled = false;
+      spin.setAttribute('aria-pressed', playing === made.id ? 'true' : 'false');
+    } else {
+      $('spin-text').textContent = spins.left < 1 ? 'No spins left today' : spinSure ? 'Spin for ' + spins.price : 'Spin';
+      spin.disabled = spins.left < 1;
+      spin.removeAttribute('aria-pressed');
+    }
+    spin.classList.toggle('sure', spinSure && !(made && made.spin));
     var forget = $('forget'), sure = Date.now() < sureUntil;
-    forget.hidden = !made || !!busy;
+    forget.hidden = !made || !!busy || turning;
     forget.classList.toggle('sure', sure);
     $('forget-text').hidden = !sure;
 
@@ -586,6 +669,35 @@
       .catch(function (e) { problem(e.message); render(); });
   }
 
+  function spinIt() {
+    var made = madeLook();
+    if (busy || !made || made.turning) { return; }
+    if (made.spin) {
+      // Made already: the tap plays it in the mirror, and the next one brings the still picture back.
+      playing = playing === made.id ? null : made.id;
+      render();
+      return;
+    }
+    clearTimeout(spinSureTimer);
+    if (Date.now() >= spinSureUntil) {
+      // A clip costs money: the first tap says how much, and the question goes away by itself.
+      spinSureUntil = Date.now() + 4000;
+      spinSureTimer = setTimeout(function () { spinSureUntil = 0; render(); }, 4000);
+      render();
+      return;
+    }
+    spinSureUntil = 0;
+    problem(null);
+    wanted[made.id] = true;
+    var id = made.id;
+    // The mirror says so at once, before the server has answered.
+    made.turning = true;
+    render();
+    request('POST', '/api/looks/' + id + '/spin')
+      .then(function (answer) { take(answer, true); render(); })
+      .catch(function (e) { delete wanted[id]; delete made.turning; problem(e.message); render(); load(); });
+  }
+
   function chooseTwin(id) {
     if (busy) { return; }
     if (id === data.twin.chosen) { go('room'); return; }
@@ -616,7 +728,14 @@
     var layer = el('button', 'viewer');
     layer.type = 'button';
     layer.setAttribute('aria-label', 'Close');
-    layer.appendChild(picture(shown, 'Your twin in this look'));
+    var made = madeLook();
+    if (made && made.spin && playing === made.id) {
+      var clip = clipOf(made.spin, made.file);
+      clip.autoplay = true;
+      layer.appendChild(clip);
+      var play = clip.play();
+      if (play && play.catch) { play.catch(function () {}); }
+    } else { layer.appendChild(picture(shown, 'Your twin in this look')); }
     layer.addEventListener('click', function () { layer.remove(); $('zoom').focus({ preventScroll: true }); });
     document.documentElement.appendChild(layer);
     layer.focus({ preventScroll: true });
@@ -915,6 +1034,7 @@
 
   $('wear').addEventListener('click', wearIt);
   $('forget').addEventListener('click', forgetLook);
+  $('spin').addEventListener('click', spinIt);
   $('zoom').addEventListener('click', enlarge);
   $('twinbtn').addEventListener('click', function () { if (!busy) { go('twins'); } });
   $('twindone').addEventListener('click', function () { if (chosenTwin()) { go('room'); } });
@@ -931,6 +1051,7 @@
     // Opening a look picks what it is made of, so the rows below say what you are looking at.
     sel = { place: l.place, top: l.top, bottom: l.bottom, shoes: l.shoes, coat: l.coat };
     sureUntil = 0;
+    spinSureUntil = 0;
     keepPick();
     render();
   });
@@ -947,6 +1068,7 @@
       sel.place = +spot.dataset.id;
     } else { return; }
     sureUntil = 0;
+    spinSureUntil = 0;
     keepPick();
     render();
   });
