@@ -155,6 +155,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .free .cell { width: 34px; height: 14px; border-radius: 5px; border: 1.5px solid rgba(var(--lift), .34); padding: 1.5px; display: block; }
 .free .cell i { display: block; height: 100%; width: var(--left, 100%); min-width: 2px; border-radius: 2.5px; background: var(--gold-ink); transition: width 400ms ease; }
 .free.low .cell i { background: var(--ember); }
+.free.none .cell i { min-width: 0; }
 .free.none { color: color-mix(in srgb, var(--ember) 65%, var(--text)); }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */

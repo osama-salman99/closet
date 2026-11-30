@@ -670,8 +670,8 @@
     free.classList.toggle('low', looks > 0 && looks <= 8);
     free.classList.toggle('none', looks < 1);
     $('free-bar').style.setProperty('--left', share(looks, data.free.perDay || FULL) + '%');
-    $('free-text').textContent = looks > 0 ? looks + ' outfits left' : 'More at ' + clock(data.free.resets);
-    free.setAttribute('aria-label', (looks > 0 ? looks + ' free outfits left today' : 'No free outfits left today, more at ' + clock(data.free.resets)) + '. Show usage');
+    $('free-text').textContent = looks > 0 ? looks + (looks === 1 ? ' outfit left' : ' outfits left') : 'More at ' + clock(data.free.resets);
+    free.setAttribute('aria-label', (looks > 0 ? looks + (looks === 1 ? ' free outfit left today' : ' free outfits left today') : 'No free outfits left today, more at ' + clock(data.free.resets)) + '. Show usage');
     if (sheet && sheet.mode === 'usage') { sheet.draw(); }
   }
 
@@ -1289,6 +1289,7 @@
     var clips = meter('Turning videos', '', true);
     var month = el('div', 'mstats');
     var made = stat('videos this month'), spent = stat('spent this month');
+    var madeLabel = made.box.querySelector('span');
     month.appendChild(made.box); month.appendChild(spent.box);
     clips.box.appendChild(month);
     body.appendChild(looks.box);
@@ -1313,6 +1314,7 @@
       clips.box.classList.toggle('none', !c.ready || c.left < 1);
       clips.foot.textContent = c.ready ? 'Back to ' + cper + ' at ' + clock(f.resets) : 'Not set up';
       made.v.textContent = c.month || 0;
+      madeLabel.textContent = c.month === 1 ? 'video this month' : 'videos this month';
       spent.v.textContent = c.monthCost || '0';
     };
     me.draw();
