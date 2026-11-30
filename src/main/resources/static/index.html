@@ -83,6 +83,7 @@
       <div class="stage">
         <div class="mirror" id="mirror">
           <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
+          <span class="cost" id="cost" role="img" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cost-text"></span></span>
           <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
           <button class="forget" id="forget" type="button" aria-label="Forget this look" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
           <button class="cmp" id="cmp" type="button" aria-label="Compare two looks" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
@@ -90,7 +91,7 @@
         </div>
         <div class="looks" id="looks" role="group" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i></span></div>
       </div>
-      <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--w:52px;--h:11px;margin:24px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i><i class="g" style="--w:52px;--h:11px;margin:60px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i></span></div>
+      <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--h:66px;border-radius:14px;margin-top:12px"></i><i class="g" style="--h:118px;border-radius:16px;margin-top:12px"></i></span></div>
     </section>
 
   </main>
@@ -126,6 +127,20 @@
   var SLOTS = [['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes'], ['coat', 'Coat']];
   var TURN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var STATES = [['owned', 'Owned'], ['ordered', 'Ordered'], ['wish', 'Wish']];
+  // On a phone the outfit is five tiles (what is picked for each slot, and the place); one of them is open below.
+  var TABS = SLOTS.concat([['place', 'Place']]);
+  var ICON = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+  var GLYPH = {
+    top: ICON('M9 4.5c.6 1.3 1.7 2 3 2s2.4-.7 3-2l4.5 2.2-1.7 3.6-2.3-1v10.2h-7V9.3l-2.3 1-1.7-3.6z'),
+    bottom: ICON('M7.5 4.5h9l1.2 15h-4.2L12 10l-1.5 9.5H6.3z'),
+    shoes: ICON('M3.5 17.5v-6.3c1.6.9 3.2.9 4.6-.3l2.6 3.2 6.6 1.3c1.9.4 3.2 1 3.2 2.1z'),
+    coat: ICON('M9 4 4.8 6.6 3.5 15h3v5h11v-5h3L19.2 6.6 15 4l-3 3.6zM12 7.6V20'),
+    place: ICON('M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21zM12 12.8a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z')
+  };
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>';
+  var BOX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var tab = 'top';
+  try { var kept = localStorage.getItem('closet-tab'); if (kept && GLYPH[kept]) { tab = kept; } } catch (e) {}
   var sheet = null;          // the open sheet: a new piece, or one being changed
   var drafts = {};           // a new piece half filled in, per slot, so closing the sheet loses nothing
   var adding = {};           // slots whose new piece is on its way to the server
@@ -494,7 +509,7 @@
   }
 
   function drawPick() {
-    var key = JSON.stringify([data.garments, data.places.map(function (p) { return [p.id, p.name]; })]);
+    var key = JSON.stringify([data.garments, data.places.map(function (p) { return [p.id, p.name, p.file]; })]);
     var box = $('pick');
     if (key !== pickDrawn) {
       pickDrawn = key;
@@ -502,9 +517,28 @@
       var scrolled = {};
       box.querySelectorAll('.rail').forEach(function (r) { scrolled[r.dataset.slot] = r.scrollLeft; });
       box.textContent = '';
+      var tabs = el('div', 'tabs');
+      tabs.setAttribute('role', 'group');
+      tabs.setAttribute('aria-label', 'This outfit');
+      TABS.forEach(function (s) {
+        var t = el('button', 'tab');
+        t.type = 'button';
+        t.dataset.tab = s[0];
+        var th = el('span', 'th');
+        th.setAttribute('aria-hidden', 'true');
+        t.appendChild(th);
+        t.appendChild(el('span', 'tl', s[1]));
+        tabs.appendChild(t);
+      });
+      box.appendChild(tabs);
+      var shelf = el('div', 'shelf');
+      box.appendChild(shelf);
       SLOTS.forEach(function (s) {
         var mine = data.garments.filter(function (g) { return g.slot === s[0]; });
         var row = el('div', 'row');
+        row.dataset.slot = s[0];
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', s[1]);
         row.appendChild(el('h2', null, s[1]));
         var rail = el('div', 'rail');
         rail.dataset.slot = s[0];
@@ -515,11 +549,12 @@
           b.dataset.id = g.id;
           var pic = el('span', 'pic');
           if (g.card) { pic.appendChild(picture(g.card, '')); }
-          if (g.state === 'ordered') { pic.appendChild(el('span', 'tag ordered', 'Ordered')); }
-          if (g.state === 'wish') { pic.appendChild(el('span', 'tag', 'Wish')); }
+          // Not in the wardrobe yet: a heart and its price for a wish, a parcel for one on its way.
+          if (g.state === 'ordered') { pic.appendChild(tag('ordered', BOX, 'Ordered')); }
+          if (g.state === 'wish') { pic.appendChild(tag('wish', HEART, g.price || 'Wish')); }
           b.appendChild(pic);
           b.appendChild(el('span', 'name', g.name));
-          if (g.price && g.state !== 'owned') { b.appendChild(el('span', 'price', g.price)); }
+          b.setAttribute('aria-label', g.name + (g.state === 'wish' ? ', wish' + (g.price ? ', ' + g.price : '') : g.state === 'ordered' ? ', ordered' : ''));
           // The picked piece shows a way to change it: a button of its own beside the card's, not inside it.
           var cell = el('div', 'cell');
           cell.appendChild(b);
@@ -540,21 +575,46 @@
         add.appendChild(el('span', 'name', 'Add'));
         rail.appendChild(add);
         row.appendChild(rail);
-        box.appendChild(row);
+        shelf.appendChild(row);
         if (scrolled[s[0]]) { rail.scrollLeft = scrolled[s[0]]; }
       });
       var row = el('div', 'row');
+      row.dataset.slot = 'place';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'Place');
       row.appendChild(el('h2', null, 'Place'));
       var places = el('div', 'places');
       data.places.forEach(function (p) {
-        var b = el('button', 'place', p.name);
+        var b = el('button', 'place');
         b.type = 'button';
         b.dataset.id = p.id;
+        // Once the twin has stood there, the place shows itself.
+        if (p.file) { b.appendChild(picture(p.file, '')); }
+        b.appendChild(el('span', null, p.name));
         places.appendChild(b);
       });
       row.appendChild(places);
-      box.appendChild(row);
+      shelf.appendChild(row);
     }
+    // The outfit at a glance: each tile shows what is picked for it; the open one's row shows below.
+    box.querySelectorAll('.row').forEach(function (r) { r.classList.toggle('on', r.dataset.slot === tab); });
+    box.querySelectorAll('.tab').forEach(function (t) {
+      var slot = t.dataset.tab, on = slot === tab, th = t.querySelector('.th');
+      var g = slot !== 'place' && sel[slot] != null ? garment(sel[slot]) : null;
+      var where = slot === 'place' ? place(sel.place) : null;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var shows = g && g.card ? g.card : 'glyph';
+      if (th.dataset.shows !== shows) {
+        th.dataset.shows = shows;
+        th.textContent = '';
+        if (g && g.card) { th.appendChild(picture(g.card, '')); } else { th.innerHTML = GLYPH[slot]; }
+      }
+      th.classList.toggle('full', !!g);
+      if (slot === 'place') { t.querySelector('.tl').textContent = where ? where.name : 'Place'; }
+      var name = TABS.filter(function (s) { return s[0] === slot; })[0][1];
+      t.setAttribute('aria-label', name + ': ' + (slot === 'place' ? (where ? where.name : 'none') : (g ? g.name : 'none')));
+    });
     box.querySelectorAll('.piece:not(.add)').forEach(function (b) {
       var on = sel[b.dataset.slot] === +b.dataset.id;
       b.classList.toggle('on', on);
@@ -572,6 +632,36 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+  }
+
+  function tag(kind, icon, text) {
+    var t = el('span', 'tag ' + kind);
+    t.innerHTML = icon;
+    t.appendChild(el('span', null, text));
+    return t;
+  }
+  // Opening a tile shows its row, with the piece picked there in view.
+  function openTab(slot) {
+    tab = slot;
+    try { localStorage.setItem('closet-tab', tab); } catch (e) {}
+    render();
+    var rail = document.querySelector('#pick .row.on .rail'), on = rail && rail.querySelector('.piece.on');
+    if (!on) { return; }
+    var r = rail.getBoundingClientRect(), c = on.getBoundingClientRect();
+    if (c.left < r.left + 16 || c.right > r.right - 16) { rail.scrollLeft += c.left - r.left - 16; }
+  }
+  // What the picked pieces that are still only wished for cost together, when their prices can be added up.
+  function toBuy() {
+    var sum = 0, pre = null, post = null, ok = true;
+    SLOTS.forEach(function (s) {
+      var g = sel[s[0]] != null ? garment(sel[s[0]]) : null;
+      if (!g || g.state !== 'wish' || !g.price) { return; }
+      var m = /^(\D*?)\s*(\d+(?:[.,]\d{1,2})?)\s*(\D*)$/.exec(g.price.trim());
+      if (!m || (pre !== null && (m[1] !== pre || m[3] !== post))) { ok = false; return; }
+      pre = m[1]; post = m[3];
+      sum += parseFloat(m[2].replace(',', '.'));
+    });
+    return ok && pre !== null ? pre + sum.toFixed(2) + post : null;
   }
 
   function drawFree() {
@@ -627,6 +717,10 @@
     $('cmp').hidden = !!busy || data.looks.length < 2;
     forget.classList.toggle('sure', sure);
     $('forget-text').hidden = !sure;
+    var cost = toBuy();
+    $('cost').hidden = !cost;
+    $('cost-text').textContent = cost || '';
+    if (cost) { $('cost').setAttribute('aria-label', 'Still to buy: ' + cost); }
 
     var wear = $('wear');
     wear.classList.toggle('worn', !busy && !!made);
@@ -887,7 +981,8 @@
     note.hidden = true;
     body.appendChild(note);
 
-    var head = el('div', 'shothead');
+    // The photo with the first two fields beside it, so the whole form shows without pulling the sheet up.
+    var head = el('div', 'lead');
     var shot, pickFile = null;
     if (mode === 'add') {
       shot = el('button', 'shot');
@@ -904,14 +999,16 @@
       if (g.card) { shot.appendChild(picture(g.card, '')); }
     }
     head.appendChild(shot);
-    body.appendChild(head);
+    var first = el('div', 'fields');
+    head.appendChild(first);
 
     var form = el('div', 'form');
+    form.appendChild(head);
     var link = field('Shop link', 'url', d.url, { maxlength: '1000', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
     // Adding: the shop's link comes first, since pasting it fills in the rest.
-    if (mode === 'add') { link.querySelector('input').setAttribute('enterkeyhint', 'go'); form.appendChild(link); }
+    if (mode === 'add') { link.querySelector('input').setAttribute('enterkeyhint', 'go'); first.appendChild(link); }
     var name = field('Name', 'name', d.name, { maxlength: '80', autocapitalize: 'sentences' });
-    form.appendChild(name);
+    first.appendChild(name);
     var seg = el('div', 'seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Yours, on its way, or a wish');
@@ -922,10 +1019,9 @@
       seg.appendChild(b);
     });
     form.appendChild(seg);
-    var two = el('div', 'two');
     var price = field('Price', 'price', d.price, { maxlength: '30', inputmode: 'decimal' });
     if (mode === 'add') { form.appendChild(price); }
-    else { two.appendChild(price); two.appendChild(link); form.appendChild(two); }
+    else { first.appendChild(price); form.appendChild(link); }
     var words = null, remove = null;
     if (mode === 'edit') {
       // What the picture maker is told this piece is: its colour first. Reworded here when a look gets it wrong.
@@ -1280,6 +1376,8 @@
     render();
   });
   $('pick').addEventListener('click', function (e) {
+    var opened = e.target.closest('.tab');
+    if (opened) { openTab(opened.dataset.tab); return; }
     if (busy) { return; }
     var piece = e.target.closest('.piece'), spot = e.target.closest('.place'), more = e.target.closest('.more');
     if (more) { var g = garment(+more.dataset.id); if (g) { openSheet('edit', g.slot, g); } return; }

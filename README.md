@@ -19,12 +19,31 @@ the clothes, so two looks compare like two photos taken a minute apart.
 
 ## The wardrobe
 
+On a phone the fitting room is one screen: the mirror with the looks beside it, then the outfit as five tiles (the
+piece picked for top, bottom, shoes and coat, and the place). Tapping a tile shows its row; wider screens show every row
+at once. The mirror's corner shows what the wished-for pieces of the outfit cost together.
+
 Each row of the fitting room (top, bottom, shoes, coat) ends in an Add card: a photo of the piece (from a shop's page
 or taken at home), a name, and whether it is owned, ordered or a wish. The photo is kept for the looks to copy the
 piece from; its card is the same piece redrawn flat on white. The main colour is read from the photo
 (`ai/ColourNames.java`) and put first in the piece's words. With no free pictures left that day, or Cloudflare not
 answering, the photo itself becomes the card, so a piece can always be added. The picked piece shows a button to
 rename it, reword it or remove it; removing a piece removes the looks it was in.
+
+Pasting a shop's link into the Add sheet fills in the name, price, shop and photo from that page (`ShopLink.java`). The
+page is fetched with curl, which shops' bot guards let through where Java's own client gets a 403, and only from a
+public address: the name is looked up once, checked, and curl is pinned to that very address. A shop that refuses
+says so, and a photo can still be added by hand.
+
+Two looks can be put side by side (the button at the mirror's bottom left). A clip of a look also turns under a
+sideways finger: the page seeks the clip to the angle the finger asks for.
+
+## What a day allows
+
+Outfit pictures are free up to Cloudflare's daily 10,000 units; a look is counted as 116 of them (`Allowance.PER_LOOK`),
+so about 86 a day, and pieces' photos are sent at 512 pixels at most to keep it that low. The top bar shows how many
+outfits are left; tapping it opens the day's figures, with the turning videos left, their price, and how many were
+made and what they cost this month (counted from the `spins-<date>` settings).
 
 ## The spin
 
