@@ -73,26 +73,6 @@ public class ApiController {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }
 
-    /** One more picture to choose the twin from. */
-    @PostMapping("/api/twin/pictures")
-    public Map<String, Object> anotherTwin() {
-        studio.anotherTwin();
-        return state(null);
-    }
-
-    /** This picture is the twin from now on. Looks made on another twin stay stored and come back with it. */
-    @PostMapping("/api/twin/choose/{id}")
-    public Map<String, Object> chooseTwin(@PathVariable long id) {
-        TwinPicture pick = twins.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        for (TwinPicture t : twins.findAll()) {
-            if (t.isChosen() != t.getId().equals(pick.getId())) {
-                t.setChosen(t.getId().equals(pick.getId()));
-                twins.save(t);
-            }
-        }
-        return state(null);
-    }
-
     public record Wear(Long place, Long top, Long bottom, Long shoes, Long coat) {
     }
 
@@ -206,12 +186,9 @@ public class ApiController {
 
     private Map<String, Object> state(Long made) {
         Map<String, Object> out = new LinkedHashMap<>();
-        List<TwinPicture> all = twins.findAllByOrderByIdAsc();
-        TwinPicture chosen = all.stream().filter(TwinPicture::isChosen).findFirst().orElse(null);
-        Map<String, Object> twin = new LinkedHashMap<>();
-        twin.put("chosen", chosen == null ? null : chosen.getId());
-        twin.put("pictures", all.stream().map(t -> Map.of("id", t.getId(), "file", t.getFile())).toList());
-        out.put("twin", twin);
+        // The one twin, or none yet.
+        TwinPicture chosen = twins.findFirstByChosenTrue().orElse(null);
+        out.put("twin", chosen == null ? null : Map.of("file", chosen.getFile()));
 
         List<Map<String, Object>> ps = new ArrayList<>();
         for (Place p : places.findAllByOrderByPositionAscIdAsc()) {

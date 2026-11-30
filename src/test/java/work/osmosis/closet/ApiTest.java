@@ -1,5 +1,6 @@
 package work.osmosis.closet;
 
+import work.osmosis.closet.domain.TwinPictureRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -44,6 +45,8 @@ class ApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired Starter starter;
     @Autowired FakePictureMaker cloudflare;
+    @Autowired TwinPictureRepository twins;
+    @Autowired Pictures pictures;
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
@@ -74,14 +77,10 @@ class ApiTest {
         return ((Number) found).longValue();
     }
 
-    /** One twin picture made and chosen; answers the state after. */
+    /** The owner's twin in place; answers the state after. */
     private String aTwin() throws Exception {
-        String s = mvc.perform(change(post("/api/twin/pictures"), "")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        long twin = id(s, "$.twin.pictures[0].id");
-        return mvc.perform(change(post("/api/twin/choose/" + twin), "")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.twin.chosen").value((int) twin))
-                .andReturn().getResponse().getContentAsString();
+        TestTwin.give(twins, pictures);
+        return state();
     }
 
     private String wear(String state, String top, String bottom, String place) {
@@ -94,8 +93,7 @@ class ApiTest {
     @Test
     void anEmptyClosetStartsWithPlacesAndTheFirstFivePieces() throws Exception {
         mvc.perform(get("/api/closet").cookie(OWNER)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.twin.chosen").value(nullValue()))
-                .andExpect(jsonPath("$.twin.pictures", hasSize(0)))
+                .andExpect(jsonPath("$.twin").value(nullValue()))
                 .andExpect(jsonPath("$.places", hasSize(3)))
                 .andExpect(jsonPath("$.places[0].name").value("Street"))
                 .andExpect(jsonPath("$.places[1].name").value("Office"))
@@ -147,20 +145,19 @@ class ApiTest {
     @Test
     void theFirstLookInAPlacePutsTheTwinThereAndLaterLooksOnlyChangeTheClothes() throws Exception {
         String s = aTwin();
-        assertThat(cloudflare.asked).hasSize(1);
-        assertThat(cloudflare.asked.get(0).prompt()).startsWith("Full-body studio photograph of ");
-        assertThat(cloudflare.asked.get(0).pictures()).isZero();
+        assertThat(cloudflare.asked).isEmpty();
+        assertThat((String) JsonPath.read(s, "$.twin.file")).isNotBlank();
 
         // Street, striped sweater + jeans + sneakers: the twin is put on the street, then dressed.
         String first = mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.looks", hasSize(1)))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(cloudflare.asked).hasSize(3);
-        var base = cloudflare.asked.get(1);
+        assertThat(cloudflare.asked).hasSize(2);
+        var base = cloudflare.asked.get(0);
         assertThat(base.prompt()).contains("The person from image 1", "quiet city street",
                 "Relight the person to match the scene");
         assertThat(base.pictures()).isEqualTo(1);
-        var look = cloudflare.asked.get(2);
+        var look = cloudflare.asked.get(1);
         // The sweater and the jeans have pictures of their own (images 2 and 3); the boots are words only.
         assertThat(look.prompt()).contains("Change only the clothes",
                 "the navy and white striped cotton sweater from image 2",
@@ -179,7 +176,7 @@ class ApiTest {
         String second = mvc.perform(change(post("/api/looks"), wear(s, "Grey hoodie", "Chinos", "Street")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.looks", hasSize(2)))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(cloudflare.asked).hasSize(4);
+        assertThat(cloudflare.asked).hasSize(3);
         // Newest first.
         assertThat(id(second, "$.looks[0].id")).isEqualTo(id(second, "$.made")).isNotEqualTo(made);
 
@@ -187,7 +184,7 @@ class ApiTest {
         mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.looks", hasSize(2)))
                 .andExpect(jsonPath("$.made").value((int) made));
-        assertThat(cloudflare.asked).hasSize(4);
+        assertThat(cloudflare.asked).hasSize(3);
 
         // What is left today went down by what the five pictures cost.
         int left = JsonPath.read(state(), "$.free.looks");
@@ -205,27 +202,6 @@ class ApiTest {
         mvc.perform(get("/pictures/" + file).cookie(OWNER)).andExpect(status().isNotFound());
         // Forgetting it twice is no error: the look is gone either way.
         mvc.perform(change(delete("/api/looks/" + id(worn, "$.made")), "")).andExpect(status().isOk());
-    }
-
-    @Test
-    void anotherTwinStartsWithNoLooksAndGetsItsOwnPictureOfEachPlace() throws Exception {
-        String s = aTwin();
-        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street"))).andExpect(status().isOk());
-        String two = mvc.perform(change(post("/api/twin/pictures"), "")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.twin.pictures", hasSize(2))).andReturn().getResponse().getContentAsString();
-        long first = id(two, "$.twin.pictures[0].id"), other = id(two, "$.twin.pictures[1].id");
-        mvc.perform(change(post("/api/twin/choose/" + other), "")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.twin.chosen").value((int) other))
-                .andExpect(jsonPath("$.looks", hasSize(0)))
-                .andExpect(jsonPath("$.places[0].file").value(nullValue()));
-        cloudflare.reset();
-        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.looks", hasSize(1)));
-        assertThat(cloudflare.asked).hasSize(2);
-        // Back to the first twin: its look is still there.
-        mvc.perform(change(post("/api/twin/choose/" + first), "")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.looks", hasSize(1)));
-        mvc.perform(change(post("/api/twin/choose/999999"), "")).andExpect(status().isNotFound());
     }
 
     @Test

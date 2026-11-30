@@ -1,5 +1,6 @@
 package work.osmosis.closet;
 
+import work.osmosis.closet.domain.TwinPictureRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.hasSize;
@@ -49,6 +50,8 @@ class SpinsTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired Starter starter;
     @Autowired FakePictureMaker cloudflare;
+    @Autowired TwinPictureRepository twins;
+    @Autowired Pictures pictures;
     @Autowired FakeSpinMaker google;
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
@@ -79,8 +82,8 @@ class SpinsTest {
 
     /** A twin and this many different looks; answers the looks' ids, oldest first. */
     private long[] looks(int count) throws Exception {
-        String s = mvc.perform(post("/api/twin/pictures").cookie(OWNER).with(csrf())).andReturn().getResponse().getContentAsString();
-        mvc.perform(post("/api/twin/choose/" + id(s, "$.twin.pictures[0].id")).cookie(OWNER).with(csrf())).andExpect(status().isOk());
+        TestTwin.give(twins, pictures);
+        String s = mvc.perform(get("/api/closet").cookie(OWNER)).andReturn().getResponse().getContentAsString();
         long jeans = id(s, "$.garments[?(@.name == 'Black jeans')].id"), cords = id(s, "$.garments[?(@.name == 'Chinos')].id");
         long boots = id(s, "$.garments[?(@.slot == 'shoes')].id");
         long[] ids = new long[count];

@@ -12,7 +12,6 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.locks.ReentrantLock;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -31,8 +30,6 @@ import work.osmosis.closet.domain.Look;
 import work.osmosis.closet.domain.LookRepository;
 import work.osmosis.closet.domain.Place;
 import work.osmosis.closet.domain.PlaceRepository;
-import work.osmosis.closet.domain.Setting;
-import work.osmosis.closet.domain.SettingRepository;
 import work.osmosis.closet.domain.TwinPicture;
 import work.osmosis.closet.domain.TwinPictureRepository;
 
@@ -49,10 +46,6 @@ import work.osmosis.closet.domain.TwinPictureRepository;
 @Component
 public class Studio {
 
-    /** The words for the twin until the owner's own are stored (setting "twin-words"). */
-    static final String ANYONE = "an adult of average height and build with short dark hair.";
-    static final String TWIN_WORDS = "twin-words";
-
     /** The seeds the tuning runs used; the same seed keeps a place's pictures alike from look to look. */
     private static final long BASE_SEED = 7, LOOK_SEED = 5, CARD_SEED = 3;
     /** A garment's card is square; its own photo is kept no larger than this on its longest side. */
@@ -65,12 +58,11 @@ public class Studio {
     private final PlaceRepository places;
     private final GarmentRepository garments;
     private final LookRepository looks;
-    private final SettingRepository settings;
     /** One picture at a time: a second tap on "Wear it" waits for the first and then finds its look made. */
     private final ReentrantLock making = new ReentrantLock();
 
     public Studio(PictureMaker maker, Pictures pictures, Allowance allowance, TwinPictureRepository twins,
-            PlaceRepository places, GarmentRepository garments, LookRepository looks, SettingRepository settings) {
+            PlaceRepository places, GarmentRepository garments, LookRepository looks) {
         this.maker = maker;
         this.pictures = pictures;
         this.allowance = allowance;
@@ -78,22 +70,6 @@ public class Studio {
         this.places = places;
         this.garments = garments;
         this.looks = looks;
-        this.settings = settings;
-    }
-
-    public String twinWords() {
-        return settings.findById(TWIN_WORDS).map(Setting::getValue).filter(v -> !v.isBlank()).orElse(ANYONE);
-    }
-
-    /** One more picture to choose the twin from. */
-    public TwinPicture anotherTwin() {
-        making.lock();
-        try {
-            byte[] made = make(Prompts.twin(twinWords()), ThreadLocalRandom.current().nextLong(1, 1_000_000), List.of());
-            return twins.save(new TwinPicture(pictures.save(made, "jpg")));
-        } finally {
-            making.unlock();
-        }
     }
 
     /** The look for this place and these garments on the chosen twin: the one already made, or a new one. */

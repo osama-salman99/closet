@@ -3,7 +3,6 @@ package work.osmosis.closet;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -17,6 +16,8 @@ import org.springframework.stereotype.Component;
 import work.osmosis.closet.ai.Prompts;
 import work.osmosis.closet.domain.Garment;
 import work.osmosis.closet.domain.GarmentRepository;
+import work.osmosis.closet.domain.Look;
+import work.osmosis.closet.domain.LookRepository;
 import work.osmosis.closet.domain.Place;
 import work.osmosis.closet.domain.PlaceRepository;
 import work.osmosis.closet.domain.Setting;
@@ -28,9 +29,8 @@ import work.osmosis.closet.domain.TwinPictureRepository;
  * What an empty Closet starts with: three places to stand in, and the five pieces the idea began with
  * (a sweater on order, shoes already owned, and three pieces being considered).
  *
- * <p>It also takes in what was left for it in {@code <data-dir>/twin-inbox}: {@code words.txt}, the owner's
- * description of themselves that twins are drawn from, and any {@code .jpg} twin pictures made beforehand.
- * The description is about a real person, so it is handed over on the server and never written in this code.
+ * <p>Closet has one twin, the owner's. It is made on the server beforehand and left as a {@code .jpg} in
+ * {@code <data-dir>/twin-inbox}; a new one there replaces the twin, and every other twin is removed with its looks.
  */
 @Component
 public class Starter implements ApplicationRunner {
@@ -42,21 +42,24 @@ public class Starter implements ApplicationRunner {
     private final Pictures pictures;
     private final TwinPictureRepository twins;
     private final SettingRepository settings;
+    private final LookRepository looks;
     private final Path inbox;
 
     public Starter(PlaceRepository places, GarmentRepository garments, Pictures pictures, TwinPictureRepository twins,
-            SettingRepository settings, @Value("${closet.data-dir:./data}") String dataDir) {
+            SettingRepository settings, LookRepository looks, @Value("${closet.data-dir:./data}") String dataDir) {
         this.places = places;
         this.garments = garments;
         this.pictures = pictures;
         this.twins = twins;
         this.settings = settings;
+        this.looks = looks;
         this.inbox = Path.of(dataDir, "twin-inbox");
     }
 
     @Override
     public void run(ApplicationArguments args) {
         takeInbox();
+        keepOneTwin();
         redrawOldPlaces();
         if (places.count() == 0) {
             places.save(new Place("Street", "on a quiet city street with brick houses and parked bicycles, overcast daylight", 0));
@@ -100,37 +103,69 @@ public class Starter implements ApplicationRunner {
 
     static final String BASE_STYLE = "base-style";
 
-    /** Each file is taken in and then removed, so nothing is taken twice. */
+    /** The newest picture left in the inbox becomes the twin; each file is removed once taken, so nothing is taken twice. */
     void takeInbox() {
         if (!Files.isDirectory(inbox)) {
             return;
         }
         try {
-            Path words = inbox.resolve("words.txt");
-            if (Files.isRegularFile(words)) {
-                String text = Files.readString(words, StandardCharsets.UTF_8).strip().replaceAll("\\s+", " ");
-                if (!text.isEmpty() && text.length() <= 1000) {
-                    settings.save(new Setting(Studio.TWIN_WORDS, text));
-                    log.info("Took in the twin's description ({} characters)", text.length());
-                }
-                Files.delete(words);
-            }
             List<Path> jpgs;
             try (Stream<Path> files = Files.list(inbox)) {
                 jpgs = files.filter(f -> f.getFileName().toString().endsWith(".jpg")).sorted().toList();
             }
+            if (jpgs.isEmpty()) {
+                return;
+            }
+            byte[] bytes = Files.readAllBytes(jpgs.getLast());
+            TwinPicture twin = new TwinPicture(pictures.save(bytes, "jpg"));
+            twin.setChosen(true);
+            for (TwinPicture t : twins.findAll()) {
+                if (t.isChosen()) {
+                    t.setChosen(false);
+                    twins.save(t);
+                }
+            }
+            twins.save(twin);
             for (Path jpg : jpgs) {
-                byte[] bytes = Files.readAllBytes(jpg);
                 Files.delete(jpg);
-                twins.save(new TwinPicture(pictures.save(bytes, "jpg")));
             }
-            if (!jpgs.isEmpty()) {
-                log.info("Took in {} twin picture(s)", jpgs.size());
-            }
+            log.info("Took in a new twin picture");
         } catch (IOException e) {
             log.warn("Could not take in the twin inbox: {}", e.getMessage());
         }
     }
+
+    /**
+     * One twin only: the chosen one stays, or the newest if none is; every other twin goes,
+     * with the looks made on it. The description twins were once drawn from goes too: nothing draws twins any more.
+     */
+    void keepOneTwin() {
+        List<TwinPicture> all = twins.findAllByOrderByIdAsc();
+        settings.findById(OLD_TWIN_WORDS).ifPresent(settings::delete);
+        if (all.isEmpty()) {
+            return;
+        }
+        TwinPicture keep = all.stream().filter(TwinPicture::isChosen).reduce((a, b) -> b).orElse(all.getLast());
+        for (TwinPicture t : all) {
+            if (t.getId().equals(keep.getId())) {
+                continue;
+            }
+            for (Look l : looks.findAllByTwinOrderByIdDesc(t.getId())) {
+                looks.delete(l);
+                pictures.delete(l.getFile());
+                pictures.delete(l.getSpin());
+            }
+            twins.delete(t);
+            pictures.delete(t.getFile());
+            log.info("Removed a twin other than the owner's");
+        }
+        if (!keep.isChosen()) {
+            keep.setChosen(true);
+            twins.save(keep);
+        }
+    }
+
+    private static final String OLD_TWIN_WORDS = "twin-words";
 
     private void add(String slot, String name, String state, String shop, String price, String words, String seed,
             boolean hasRef, int position) {

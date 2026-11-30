@@ -1,5 +1,6 @@
 package work.osmosis.closet;
 
+import work.osmosis.closet.domain.TwinPictureRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -51,6 +52,8 @@ class GarmentsTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired Starter starter;
     @Autowired FakePictureMaker cloudflare;
+    @Autowired TwinPictureRepository twins;
+    @Autowired Pictures pictures;
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
@@ -205,8 +208,8 @@ class GarmentsTest {
 
     @Test
     void aRemovedPieceTakesItsPicturesAndItsLooksWithIt() throws Exception {
-        String s = mvc.perform(post("/api/twin/pictures").cookie(OWNER).with(csrf())).andReturn().getResponse().getContentAsString();
-        mvc.perform(post("/api/twin/choose/" + id(s, "$.twin.pictures[0].id")).cookie(OWNER).with(csrf())).andExpect(status().isOk());
+        TestTwin.give(twins, pictures);
+        String s = mvc.perform(get("/api/closet").cookie(OWNER)).andReturn().getResponse().getContentAsString();
         s = mvc.perform(add(photo(new Color(22, 40, 92), 800, 1000), "coat", "Overcoat", "wish"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long coat = id(s, "$.added"), street = id(s, "$.places[0].id");

@@ -66,13 +66,12 @@
 <body>
 <div class="field" id="field"></div>
 <div class="wrap">
-  <!-- Fixed above the page: the name, what is left today and the twin never scroll away; only #pages scrolls. -->
+  <!-- Fixed above the page: the name and what is left today never scroll away; only #pages scrolls. -->
   <header class="bar" id="topbar">
     <div class="barline">
       <h1><span class="logo" aria-hidden="true"></span>Closet</h1>
       <div class="tools">
         <div class="free" id="free" role="img" hidden><span class="cell" aria-hidden="true"><i id="free-bar"></i></span><span id="free-text" aria-hidden="true"></span></div>
-        <button class="twinbtn" id="twinbtn" type="button" aria-label="Change your twin" hidden></button>
       </div>
     </div>
     <div id="problem" class="notice" role="alert" hidden></div>
@@ -93,15 +92,6 @@
       <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--w:52px;--h:11px;margin:24px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i><i class="g" style="--w:52px;--h:11px;margin:60px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i></span></div>
     </section>
 
-    <!-- Choosing the twin: the pictures drawn so far, one of them yours. -->
-    <section id="twins" aria-label="Your twin" hidden>
-      <h2>Pick your twin</h2>
-      <div class="twins" id="twinlist"></div>
-      <div class="twinacts">
-        <button class="btn" id="twinmore" type="button">Another one</button>
-        <button class="btn primary" id="twindone" type="button">Done</button>
-      </div>
-    </section>
   </main>
 </div>
 
@@ -122,8 +112,7 @@
   var csrf = null;
   var data = null;           // the server's last answer
   var sel = {};              // what is picked: { top, bottom, shoes, coat, place }, each an id or null
-  var view = 'room';         // 'room' or 'twins'
-  var busy = null;           // 'wear' while a look is being made, 'twin' while a twin is drawn
+  var busy = null;           // 'wear' while a look is being made
   var busySince = 0, busyTimer = null;
   var shown = null;          // the picture in the mirror
   var sureUntil = 0, sureTimer = null;   // Forget asks once more for a moment
@@ -284,10 +273,7 @@
   }
 
   // ── Reading the answer ──
-  function chosenTwin() {
-    if (!data || data.twin.chosen == null) { return null; }
-    return data.twin.pictures.filter(function (t) { return t.id === data.twin.chosen; })[0] || null;
-  }
+  function chosenTwin() { return data ? data.twin : null; }
   function garment(id) { return data.garments.filter(function (g) { return g.id === id; })[0] || null; }
   function place(id) { return data.places.filter(function (p) { return p.id === id; })[0] || null; }
   function same(a, b) { return (a == null ? null : a) === (b == null ? null : b); }
@@ -409,7 +395,7 @@
     }
   }
 
-  var looksDrawn = null, pickDrawn = null, twinsDrawn = null;
+  var looksDrawn = null, pickDrawn = null;
 
   function drawLooks() {
     var key = JSON.stringify(data.looks.map(function (l) { return [l.id, !!l.spin]; }));
@@ -521,29 +507,6 @@
     });
   }
 
-  function drawTwins() {
-    var key = JSON.stringify(data.twin);
-    var box = $('twinlist');
-    if (key !== twinsDrawn) {
-      twinsDrawn = key;
-      box.textContent = '';
-      data.twin.pictures.forEach(function (t, i) {
-        var b = el('button', 'twin' + (t.id === data.twin.chosen ? ' on' : ''));
-        b.type = 'button';
-        b.dataset.id = t.id;
-        b.setAttribute('aria-label', 'Twin ' + (i + 1));
-        b.setAttribute('aria-pressed', t.id === data.twin.chosen ? 'true' : 'false');
-        b.appendChild(picture(t.file, ''));
-        box.appendChild(b);
-      });
-    }
-    var more = $('twinmore');
-    more.textContent = busy === 'twin' ? 'Drawing…' : (data.twin.pictures.length ? 'Another one' : 'Draw a twin');
-    more.disabled = !!busy || data.free.looks < 1;
-    $('twindone').hidden = !chosenTwin();
-    $('twindone').disabled = !!busy;
-  }
-
   function drawFree() {
     var free = $('free'), looks = data.free.looks;
     free.hidden = false;
@@ -557,21 +520,13 @@
   function render() {
     if (!data) { return; }
     var twin = chosenTwin();
-    if (!twin) { view = 'twins'; }
     settlePick();
     drawFree();
-    var face = $('twinbtn');
-    face.hidden = !twin || view === 'twins';
-    if (twin) { face.style.backgroundImage = 'url(/pictures/' + twin.file + ')'; }
-
-    $('room').hidden = view !== 'room';
-    $('twins').hidden = view !== 'twins';
-    $('dock').hidden = view !== 'room';
-    if (view === 'twins') { drawTwins(); return; }
+    $('dock').hidden = false;
 
     var made = madeLook(), where = place(sel.place);
     // The look if it exists; otherwise the twin as it stands in that place, or in the studio.
-    show(made ? made.file : (where && where.file) || twin.file);
+    show(made ? made.file : (where && where.file) || (twin && twin.file));
     drawLooks();
     drawPick();
 
@@ -605,16 +560,10 @@
     wear.classList.toggle('worn', !busy && !!made);
     if (busy === 'wear') { wear.textContent = 'Dressing…'; wear.disabled = true; }
     else if (made) { wear.textContent = 'Wearing it'; wear.disabled = true; }
+    else if (!twin) { wear.textContent = 'No twin yet'; wear.disabled = true; }
     else if (!anythingPicked()) { wear.textContent = 'Pick something'; wear.disabled = true; }
     else if (data.free.looks < 1) { wear.textContent = 'More at ' + clock(data.free.resets); wear.disabled = true; }
     else { wear.textContent = 'Wear it'; wear.disabled = !!busy; }
-  }
-
-  // Moving between the room and the twins: the page fades, the bars stay.
-  function go(next) {
-    var change = function () { view = next; render(); $('pages').scrollTop = 0; };
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.startViewTransition(change); }
-    else { change(); }
   }
 
   // ── Doing ──
@@ -696,30 +645,6 @@
     request('POST', '/api/looks/' + id + '/spin')
       .then(function (answer) { take(answer, true); render(); })
       .catch(function (e) { delete wanted[id]; delete made.turning; problem(e.message); render(); load(); });
-  }
-
-  function chooseTwin(id) {
-    if (busy) { return; }
-    if (id === data.twin.chosen) { go('room'); return; }
-    request('POST', '/api/twin/choose/' + id)
-      .then(function (answer) {
-        problem(null);
-        take(answer, true);
-        // Another twin has its own looks: start from its newest, or from the same pieces.
-        looksDrawn = null;
-        go('room');
-      })
-      .catch(function (e) { problem(e.message); });
-  }
-
-  function anotherTwin() {
-    if (busy) { return; }
-    problem(null);
-    working('twin');
-    request('POST', '/api/twin/pictures')
-      .then(function (answer) { take(answer, true); })
-      .catch(function (e) { problem(e.message); if (e.status === 429) { load(); } })
-      .then(rested);
   }
 
   // A look as large as the screen allows; a tap anywhere puts it back. On <html>: the body is clipped short on iOS.
@@ -1036,13 +961,6 @@
   $('forget').addEventListener('click', forgetLook);
   $('spin').addEventListener('click', spinIt);
   $('zoom').addEventListener('click', enlarge);
-  $('twinbtn').addEventListener('click', function () { if (!busy) { go('twins'); } });
-  $('twindone').addEventListener('click', function () { if (chosenTwin()) { go('room'); } });
-  $('twinmore').addEventListener('click', anotherTwin);
-  $('twinlist').addEventListener('click', function (e) {
-    var b = e.target.closest('.twin');
-    if (b) { chooseTwin(+b.dataset.id); }
-  });
   $('looks').addEventListener('click', function (e) {
     var b = e.target.closest('button.look');
     if (!b || busy) { return; }

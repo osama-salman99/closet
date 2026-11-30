@@ -107,8 +107,8 @@ class AccessTest {
         for (String path : new String[] {"/api/closet", "/api/csrf", aPicture()}) {
             mvc.perform(get(path).cookie(owner())).andExpect(status().isOk());
         }
-        mvc.perform(change(post("/api/twin/pictures"), owner(), "")).andExpect(status().isOk());
-        assertThat(state()).contains("\"pictures\":[{");
+        mvc.perform(change(delete("/api/looks/999999"), owner(), "")).andExpect(status().isOk());
+        assertThat(state()).contains("\"places\":[{");
         assertThat(AUTH.hits("owner")).isZero();
     }
 
@@ -130,7 +130,7 @@ class AccessTest {
                 api(get("/api/csrf"), guest("notes-guest")),
                 api(get(picture), guest("notes-guest")),
                 api(get("/osmosis/me"), guest("notes-guest")),
-                change(post("/api/twin/pictures"), guest("notes-guest"), "")}) {
+                change(delete("/api/looks/1"), guest("notes-guest"), "")}) {
             mvc.perform(r)
                     .andExpect(status().isForbidden())
                     .andExpect(header().doesNotExist("Location"))
@@ -160,8 +160,6 @@ class AccessTest {
                         JsonCompareMode.STRICT));
 
         for (org.springframework.test.web.servlet.RequestBuilder r : new org.springframework.test.web.servlet.RequestBuilder[] {
-                change(post("/api/twin/pictures"), guest("viewer"), ""),
-                change(post("/api/twin/choose/1"), guest("viewer"), ""),
                 change(post("/api/looks"), guest("viewer"), "{\"place\":" + place + ",\"shoes\":" + boots + "}"),
                 change(delete("/api/looks/1"), guest("viewer"), ""),
                 change(patch("/api/garments/" + boots), guest("viewer"), "{\"name\":\"Mine now\"}"),
@@ -180,11 +178,11 @@ class AccessTest {
     }
 
     @Test
-    void anEditorCanMakePictures() throws Exception {
+    void anEditorCanChangeTheCloset() throws Exception {
         AUTH.grant("editor", "closet:view", "closet:edit");
-        int twins = ((java.util.List<?>) JsonPath.read(state(), "$.twin.pictures")).size();
-        mvc.perform(change(post("/api/twin/pictures"), guest("editor"), "")).andExpect(status().isOk());
-        assertThat(((java.util.List<?>) JsonPath.read(state(), "$.twin.pictures")).size()).isEqualTo(twins + 1);
+        long boots = ((Number) JsonPath.read(state(), "$.garments[4].id")).longValue();
+        mvc.perform(change(patch("/api/garments/" + boots), guest("editor"), "{\"name\":\"Old boots\"}")).andExpect(status().isOk());
+        assertThat((String) JsonPath.read(state(), "$.garments[4].name")).isEqualTo("Old boots");
     }
 
     @Test

@@ -125,7 +125,7 @@ h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035e
 h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8em * -4 / 56); flex: none;
     background: var(--gold-ink); -webkit-mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; }
 
-/* ── The bar ── the name, what is left today, and the twin. It sits above the page: only the room scrolls. */
+/* ── The bar ── the name and what is left today. It sits above the page: only the room scrolls. */
 .bar {
     flex: none;
     position: relative;
@@ -148,12 +148,6 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .free .cell i { display: block; height: 100%; width: var(--left, 100%); min-width: 2px; border-radius: 2.5px; background: var(--gold-ink); transition: width 400ms ease; }
 .free.low .cell i { background: var(--ember); }
 .free.none { color: color-mix(in srgb, var(--ember) 65%, var(--text)); }
-
-/* The twin's face: tap it to change twin. */
-.twinbtn { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(var(--lift), .22); padding: 0; cursor: pointer; flex: none;
-    background: rgba(var(--lift), .06) center 9% / 420% auto no-repeat; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), border-color 200ms ease; }
-.twinbtn:active { transform: scale(.94); transition-duration: 90ms; }
-.twinbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */
 h2 {
@@ -353,17 +347,6 @@ h2::before {
 /* Already made: the button says so and rests. */
 .dock .btn.worn { background: color-mix(in srgb, rgb(var(--lift)) 8%, var(--night)); border-color: rgba(var(--lift), .13); color: var(--soft); opacity: 1; font-weight: 700; }
 
-/* ── Choosing the twin ── */
-.twins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.twin { position: relative; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; padding: 0; border: 1px solid var(--glass-edge); background: var(--glass);
-    cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), box-shadow 200ms ease, border-color 200ms ease; }
-.twin img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.twin.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px color-mix(in srgb, var(--gold) 40%, transparent); }
-.twin:active { transform: scale(.97); transition-duration: 90ms; }
-.twin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.twinacts { display: flex; gap: 10px; margin-top: 16px; }
-.twinacts .btn { flex: 1; }
-
 /* ── The sheet for a new piece, or for changing one (the fleet's sheet: osmosis-sheet.js moves it) ── */
 .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 12, .55); opacity: 0; transition: opacity .28s; }
 .scrim.on { opacity: 1; }
@@ -419,8 +402,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
     .piece.add:not(:disabled):hover .pic, button.shot:hover { border-color: var(--gold); color: var(--gold-ink); }
     .more:hover { background: rgba(12, 16, 22, .95); }
     .sheet .tb:not(:disabled):hover { opacity: .75; }
-    .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover, .twin:not(.on):hover { border-color: rgba(var(--lift), .34); }
-    .twinbtn:hover { border-color: var(--gold); }
+    .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover { border-color: rgba(var(--lift), .34); }
 }
 
 /* ── The bars and the version tag stay still while the room changes ── */
@@ -440,7 +422,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 
 @media (prefers-reduced-motion: reduce) {
     .field, .veil::before { animation: none; }
-    .btn, .btn.primary:hover, .btn:active, .piece .pic, .look, .twin, .twinbtn { transition: none; transform: none; }
+    .btn, .btn.primary:hover, .btn:active, .piece .pic, .look { transition: none; transform: none; }
 }
 
 /* ── Faint shapes where the room will appear, until the first answer, with a soft shine sweeping across ──
@@ -464,8 +446,6 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .row:first-child h2 { margin-top: 0; }
     .rail { flex-wrap: wrap; overflow: visible; padding: 3px; margin: -3px; }
     .piece { width: 118px; }
-    .twins { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-    .twinacts { max-width: 440px; }
     .dock .btn { max-width: 360px; }
 }
 @media (min-width: 1120px) {

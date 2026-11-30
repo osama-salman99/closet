@@ -13,16 +13,6 @@ public final class Prompts {
     private Prompts() {
     }
 
-    /** The twin alone, in plain clothes against a studio wall: the picture every place starts from. */
-    public static String twin(String person) {
-        return "Full-body studio photograph of " + person.strip() + " "
-                + "Dressed in a plain white crew-neck t-shirt, light grey sweatpants and plain white sneakers. "
-                + "Standing relaxed, facing the camera, arms loose at the sides, with a calm neutral expression, "
-                + "in front of a plain light grey studio backdrop. Whole body from head to toe in frame, centred, "
-                + "with space above the head and below the feet. Photorealistic, soft even light, 50mm lens, eye level, "
-                + "natural skin texture.";
-    }
-
     /**
      * The twin of image 1, moved to a place and otherwise unchanged. The twin comes from a studio photo, and told
      * only "standing in this place" the model kept the studio's flat light, so the person looked cut out and pasted
