@@ -60,11 +60,14 @@ public final class Prompts {
     /** What the video model is told: one full, even turn on the spot, everything else still. */
     public static String spin(List<Garment> worn) {
         String clothes = worn.isEmpty() ? "The clothes" : "The clothes (" + String.join(", ", worn.stream().map(g -> g.getWords().strip()).toList()) + ")";
-        return "The person in the picture slowly turns on the spot through one full circle at an even speed: first showing one side, "
-                + "then the back, then the other side, and ends facing the camera exactly as in the first picture. "
-                + "The person stays upright with arms loose at the sides and feet in the same spot. "
-                + "The camera does not move, and everything around the person stays perfectly still. "
-                + clothes + " stay exactly the same all the way round. "
+        // Told to turn "at an even speed, upright, arms at the sides, feet in the same spot", the twin rotated stiffly
+        // like a figure on a turntable. Small steps, weight shifting and loose arms read as a person.
+        return "The person turns around once on the spot in a natural, relaxed way, like someone trying on a new outfit and "
+                + "looking at it from every side: a few small, easy steps to turn, weight shifting softly from one foot to the other, "
+                + "arms hanging loosely and swinging a little with the movement, shoulders and head moving naturally, a calm, "
+                + "friendly expression. First one side, then the back, then the other side, and they end facing the camera, "
+                + "standing as in the first picture. The camera does not move, and everything around them stays still. "
+                + clothes + " stay exactly the same all the way round, with fabric that moves and creases naturally as the body moves. "
                 + "Sound: quiet background only, no music and no speech.";
     }
 

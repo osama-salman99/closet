@@ -128,7 +128,7 @@ class SpinsTest {
         assertThat(start.getWidth()).isEqualTo(576);
         assertThat(start.getHeight()).isEqualTo(1024);
         assertThat(google.asked.get(0).prompt())
-                .contains("turns on the spot through one full circle")
+                .contains("turns around once on the spot in a natural, relaxed way", "small, easy steps")
                 .contains("The clothes (black slim denim jeans) stay exactly the same");
 
         String s = state();
