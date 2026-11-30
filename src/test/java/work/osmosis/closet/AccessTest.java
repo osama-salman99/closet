@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -24,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.json.JsonCompareMode;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -122,7 +125,7 @@ class AccessTest {
         assertThat(html).contains("<h1>Closet</h1>", "Ask the owner for access.",
                 "https://auth.example.test/logout?next=", "Sign out");
 
-        for (MockHttpServletRequestBuilder r : new MockHttpServletRequestBuilder[] {
+        for (org.springframework.test.web.servlet.RequestBuilder r : new org.springframework.test.web.servlet.RequestBuilder[] {
                 api(get("/api/closet"), guest("notes-guest")),
                 api(get("/api/csrf"), guest("notes-guest")),
                 api(get(picture), guest("notes-guest")),
@@ -156,11 +159,16 @@ class AccessTest {
                 .andExpect(content().json("{\"user\":\"viewer\",\"owner\":false,\"privileges\":[\"closet:view\"]}",
                         JsonCompareMode.STRICT));
 
-        for (MockHttpServletRequestBuilder r : new MockHttpServletRequestBuilder[] {
+        for (org.springframework.test.web.servlet.RequestBuilder r : new org.springframework.test.web.servlet.RequestBuilder[] {
                 change(post("/api/twin/pictures"), guest("viewer"), ""),
                 change(post("/api/twin/choose/1"), guest("viewer"), ""),
                 change(post("/api/looks"), guest("viewer"), "{\"place\":" + place + ",\"shoes\":" + boots + "}"),
-                change(delete("/api/looks/1"), guest("viewer"), "")}) {
+                change(delete("/api/looks/1"), guest("viewer"), ""),
+                change(patch("/api/garments/" + boots), guest("viewer"), "{\"name\":\"Mine now\"}"),
+                change(delete("/api/garments/" + boots), guest("viewer"), ""),
+                multipart("/api/garments").file(new MockMultipartFile("photo", "p.jpg", "image/jpeg", new byte[] {1}))
+                        .param("slot", "top").param("name", "Shirt").param("state", "owned")
+                        .cookie(guest("viewer")).with(csrf()).accept(MediaType.APPLICATION_JSON)}) {
             mvc.perform(r)
                     .andExpect(status().isForbidden())
                     .andExpect(header().doesNotExist("Location"))

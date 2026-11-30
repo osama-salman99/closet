@@ -17,6 +17,15 @@ the clothes, so two looks compare like two photos taken a minute apart.
 - The words sent are in `ai/Prompts.java`. The small model follows a garment's *words* for its colour more than
   its picture, so each garment's words name its colours plainly.
 
+## The wardrobe
+
+Each row of the fitting room (top, bottom, shoes, coat) ends in an Add card: a photo of the piece (from a shop's page
+or taken at home), a name, and whether it is owned, ordered or a wish. The photo is kept for the looks to copy the
+piece from; its card is the same piece redrawn flat on white. The main colour is read from the photo
+(`ai/ColourNames.java`) and put first in the piece's words. With no free pictures left that day, or Cloudflare not
+answering, the photo itself becomes the card, so a piece can always be added. The picked piece shows a button to
+rename it, reword it or remove it; removing a piece removes the looks it was in.
+
 ## Where things live
 
 | What | Where |

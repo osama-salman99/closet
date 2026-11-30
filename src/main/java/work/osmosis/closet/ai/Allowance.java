@@ -27,8 +27,8 @@ public class Allowance {
     }
 
     /** What one picture costs: 26.05 neurons per 512x512 tile made, 5.37 per tile of each picture sent along. */
-    public static int cost(List<int[]> sizesSent) {
-        double tiles = PictureMaker.WIDTH * PictureMaker.HEIGHT / (512.0 * 512.0);
+    public static int cost(int width, int height, List<int[]> sizesSent) {
+        double tiles = width * (double) height / (512.0 * 512.0);
         double sent = sizesSent.stream().mapToDouble(s -> s[0] * (double) s[1] / (512.0 * 512.0)).sum();
         return (int) Math.ceil(tiles * 26.05 + sent * 5.37);
     }

@@ -36,15 +36,15 @@ public class WorkerPictureMaker implements PictureMaker {
     }
 
     @Override
-    public byte[] make(String prompt, long seed, List<byte[]> images) {
+    public byte[] make(String prompt, long seed, List<byte[]> images, int width, int height) {
         if (url.isBlank() || token.isBlank()) {
             throw new Down("the picture service is not set up (CLOSET_AI_URL, CLOSET_AI_TOKEN)");
         }
         String boundary = "closet" + UUID.randomUUID().toString().replace("-", "");
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         field(body, boundary, "prompt", prompt);
-        field(body, boundary, "width", String.valueOf(WIDTH));
-        field(body, boundary, "height", String.valueOf(HEIGHT));
+        field(body, boundary, "width", String.valueOf(width));
+        field(body, boundary, "height", String.valueOf(height));
         field(body, boundary, "seed", String.valueOf(seed));
         for (int i = 0; i < images.size(); i++) {
             text(body, "--" + boundary + "\r\nContent-Disposition: form-data; name=\"input_image_" + i + "\"; filename=\"i" + i

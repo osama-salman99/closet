@@ -17,7 +17,7 @@ import work.osmosis.closet.ai.PictureMaker;
  */
 public class FakePictureMaker implements PictureMaker {
 
-    public record Asked(String prompt, long seed, int pictures) {
+    public record Asked(String prompt, long seed, int pictures, int width, int height) {
     }
 
     public final List<Asked> asked = new ArrayList<>();
@@ -26,16 +26,16 @@ public class FakePictureMaker implements PictureMaker {
     private int shade;
 
     @Override
-    public synchronized byte[] make(String prompt, long seed, List<byte[]> images) {
-        asked.add(new Asked(prompt, seed, images.size()));
+    public synchronized byte[] make(String prompt, long seed, List<byte[]> images, int width, int height) {
+        asked.add(new Asked(prompt, seed, images.size(), width, height));
         if (refuse != null) {
             throw refuse;
         }
         try {
-            BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
             var g = image.createGraphics();
             g.setColor(new Color(40 + (shade++ * 37) % 200, 90, 140));
-            g.fillRect(0, 0, WIDTH, HEIGHT);
+            g.fillRect(0, 0, width, height);
             g.dispose();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             ImageIO.write(image, "jpg", out);

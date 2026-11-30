@@ -1,6 +1,15 @@
 package work.osmosis.closet;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -13,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import work.osmosis.closet.ai.Allowance;
+import work.osmosis.closet.ai.ColourNames;
 import work.osmosis.closet.ai.PictureMaker;
 import work.osmosis.closet.ai.Prompts;
 import work.osmosis.closet.domain.Garment;
@@ -44,7 +54,9 @@ public class Studio {
     static final String TWIN_WORDS = "twin-words";
 
     /** The seeds the tuning runs used; the same seed keeps a place's pictures alike from look to look. */
-    private static final long BASE_SEED = 7, LOOK_SEED = 5;
+    private static final long BASE_SEED = 7, LOOK_SEED = 5, CARD_SEED = 3;
+    /** A garment's card is square; its own photo is kept no larger than this on its longest side. */
+    static final int CARD = 768, PHOTO = 1024;
 
     private final PictureMaker maker;
     private final Pictures pictures;
@@ -134,6 +146,102 @@ public class Studio {
         }
     }
 
+    /**
+     * A new piece from a photo of it (a shop's picture, or one taken at home). The photo is what looks copy the
+     * garment from; its card is the same garment redrawn as a tidy product picture. With no free pictures left
+     * today, or the picture service down, the photo itself becomes the card, so a piece can always be added.
+     */
+    public Garment addGarment(String slot, String name, String state, String price, String url, byte[] photo) {
+        BufferedImage image;
+        try {
+            image = ImageIO.read(new ByteArrayInputStream(photo));
+        } catch (Exception e) {
+            image = null;
+        }
+        if (image == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That file is not a picture.");
+        }
+        byte[] ref = jpeg(fit(image, PHOTO, PHOTO, false));
+        String colour = ColourNames.of(image), plain = name.strip().toLowerCase();
+        // "Navy wool coat" already says its colour; "Wool coat" becomes "navy blue wool coat".
+        String words = plain.contains(colour.substring(colour.lastIndexOf(' ') + 1)) ? plain : colour + " " + plain;
+        Garment g = new Garment(slot, name.strip(), state, words);
+        g.setShop(null);
+        g.setPrice(price);
+        g.setUrl(url);
+        making.lock();
+        try {
+            byte[] card;
+            try {
+                card = make(Prompts.card(words, slot), CARD_SEED, List.of(ref), CARD, CARD);
+            } catch (ResponseStatusException e) {
+                card = jpeg(fit(image, CARD, CARD, true));
+            }
+            g.setRef(pictures.save(ref, "jpg"));
+            g.setCard(pictures.save(card, "jpg"));
+            g.setPosition(garments.findAll().stream().mapToInt(Garment::getPosition).max().orElse(-1) + 1);
+            return garments.save(g);
+        } finally {
+            making.unlock();
+        }
+    }
+
+    /** Takes a piece out of the wardrobe, with every look it was part of: a look of something gone says nothing. */
+    public void removeGarment(long id) {
+        Garment g = garments.findById(id).orElse(null);
+        if (g == null) {
+            return;
+        }
+        making.lock();
+        try {
+            for (Look look : looks.findAllByTopOrBottomOrShoesOrCoat(id, id, id, id)) {
+                looks.delete(look);
+                pictures.delete(look.getFile());
+            }
+            garments.delete(g);
+            pictures.delete(g.getCard());
+            pictures.delete(g.getRef());
+        } finally {
+            making.unlock();
+        }
+    }
+
+    /** The picture scaled to fit the box; {@code pad} centres it on white to fill the box exactly. */
+    static BufferedImage fit(BufferedImage src, int boxW, int boxH, boolean pad) {
+        double k = Math.min(boxW / (double) src.getWidth(), boxH / (double) src.getHeight());
+        if (!pad) {
+            k = Math.min(1, k);
+        }
+        int w = Math.max(1, (int) Math.round(src.getWidth() * k)), h = Math.max(1, (int) Math.round(src.getHeight() * k));
+        BufferedImage out = new BufferedImage(pad ? boxW : w, pad ? boxH : h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, out.getWidth(), out.getHeight());
+        g.drawImage(src, (out.getWidth() - w) / 2, (out.getHeight() - h) / 2, w, h, null);
+        g.dispose();
+        return out;
+    }
+
+    static byte[] jpeg(BufferedImage image) {
+        try {
+            ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
+            ImageWriteParam param = writer.getDefaultWriteParam();
+            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionQuality(0.9f);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (MemoryCacheImageOutputStream stream = new MemoryCacheImageOutputStream(out)) {
+                writer.setOutput(stream);
+                writer.write(null, new IIOImage(image, null, null), param);
+            } finally {
+                writer.dispose();
+            }
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private void add(List<Garment> worn, String slot, Long id) {
         if (id == null) {
             return;
@@ -145,13 +253,17 @@ public class Studio {
 
     /** One picture, counted against the day's free allowance; the refusals become what the page can say. */
     private byte[] make(String prompt, long seed, List<byte[]> sent) {
+        return make(prompt, seed, sent, PictureMaker.WIDTH, PictureMaker.HEIGHT);
+    }
+
+    private byte[] make(String prompt, long seed, List<byte[]> sent, int width, int height) {
         List<int[]> sizes = sent.stream().map(Studio::size).toList();
-        int cost = Allowance.cost(sizes);
+        int cost = Allowance.cost(width, height, sizes);
         if (allowance.left() < cost) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Today's free pictures are used up.");
         }
         try {
-            byte[] made = maker.make(prompt, seed, sent);
+            byte[] made = maker.make(prompt, seed, sent, width, height);
             allowance.used(cost);
             return made;
         } catch (PictureMaker.Spent e) {

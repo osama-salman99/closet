@@ -6,13 +6,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import work.osmosis.closet.Pictures;
 import work.osmosis.closet.Studio;
@@ -105,6 +109,90 @@ public class ApiController {
         return state(null);
     }
 
+    /** A new piece from a photo of it. Answers which piece it became ("added"), with everything else. */
+    @PostMapping(path = "/api/garments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> addGarment(@RequestParam("photo") MultipartFile photo, @RequestParam String slot,
+            @RequestParam String name, @RequestParam String state, @RequestParam(required = false) String price,
+            @RequestParam(required = false) String url) throws java.io.IOException {
+        if (!Garment.SLOTS.contains(slot)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Say where it is worn.");
+        }
+        Garment g = studio.addGarment(slot, name(name), oneOfStates(state), price(price), link(url), photo.getBytes());
+        Map<String, Object> out = state(null);
+        out.put("added", g.getId());
+        return out;
+    }
+
+    /** Left out (null): unchanged. Price and link: empty clears them. */
+    public record Edit(String name, String state, String price, String url, String words) {
+    }
+
+    @PatchMapping("/api/garments/{id}")
+    public Map<String, Object> editGarment(@PathVariable long id, @RequestBody Edit e) {
+        Garment g = garments.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (e.name() != null) {
+            g.setName(name(e.name()));
+        }
+        if (e.state() != null) {
+            g.setState(oneOfStates(e.state()));
+        }
+        if (e.price() != null) {
+            g.setPrice(price(e.price()));
+        }
+        if (e.url() != null) {
+            g.setUrl(link(e.url()));
+        }
+        if (e.words() != null) {
+            String words = e.words().strip().replaceAll("\\s+", " ");
+            if (words.isEmpty() || words.length() > 400) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Describe it in a few words.");
+            }
+            g.setWords(words);
+        }
+        garments.save(g);
+        return state(null);
+    }
+
+    @DeleteMapping("/api/garments/{id}")
+    public Map<String, Object> removeGarment(@PathVariable long id) {
+        studio.removeGarment(id);
+        return state(null);
+    }
+
+    private static String name(String name) {
+        String n = name == null ? "" : name.strip().replaceAll("\\s+", " ");
+        if (n.isEmpty() || n.length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give it a short name.");
+        }
+        return n;
+    }
+
+    private static String oneOfStates(String state) {
+        if (!Garment.STATES.contains(state)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "It is owned, ordered or a wish.");
+        }
+        return state;
+    }
+
+    private static String price(String price) {
+        String p = price == null ? "" : price.strip();
+        if (p.length() > 30) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That price is too long.");
+        }
+        return p.isEmpty() ? null : p;
+    }
+
+    private static String link(String url) {
+        String u = url == null ? "" : url.strip();
+        if (u.isEmpty()) {
+            return null;
+        }
+        if (u.length() > 1000 || !(u.startsWith("https://") || u.startsWith("http://")) || u.chars().anyMatch(c -> c <= ' ')) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That link does not look like a web address.");
+        }
+        return u;
+    }
+
     private Map<String, Object> state(Long made) {
         Map<String, Object> out = new LinkedHashMap<>();
         List<TwinPicture> all = twins.findAllByOrderByIdAsc();
@@ -135,6 +223,7 @@ public class ApiController {
             m.put("price", g.getPrice());
             m.put("url", g.getUrl());
             m.put("state", g.getState());
+            m.put("words", g.getWords());
             m.put("card", g.getCard());
             gs.add(m);
         }

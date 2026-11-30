@@ -7,8 +7,13 @@ public interface PictureMaker {
 
     int WIDTH = 768, HEIGHT = 1024;
 
-    /** A JPEG of {@link #WIDTH} by {@link #HEIGHT}. */
-    byte[] make(String prompt, long seed, List<byte[]> images);
+    /** A JPEG of {@code width} by {@code height}. */
+    byte[] make(String prompt, long seed, List<byte[]> images, int width, int height);
+
+    /** A JPEG the size of a look: {@link #WIDTH} by {@link #HEIGHT}. */
+    default byte[] make(String prompt, long seed, List<byte[]> images) {
+        return make(prompt, seed, images, WIDTH, HEIGHT);
+    }
 
     /** Today's free pictures are used up; more come at midnight UTC. */
     class Spent extends RuntimeException {

@@ -110,6 +110,7 @@
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
 <script src="https://example.test/osmosis-badge.js"></script>
 <script src="https://example.test/osmosis-fit.js" defer></script>
+<script src="https://example.test/osmosis-sheet.js" defer></script>
 <script>
   // iOS only applies :active (the pressed look) once some touch listener exists.
   document.addEventListener('touchstart', function () {}, { passive: true });
@@ -126,6 +127,10 @@
   var shown = null;          // the picture in the mirror
   var sureUntil = 0, sureTimer = null;   // Forget asks once more for a moment
   var SLOTS = [['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes'], ['coat', 'Coat']];
+  var STATES = [['owned', 'Owned'], ['ordered', 'Ordered'], ['wish', 'Wish']];
+  var sheet = null;          // the open sheet: a new piece, or one being changed
+  var drafts = {};           // a new piece half filled in, per slot, so closing the sheet loses nothing
+  var adding = {};           // slots whose new piece is on its way to the server
   // A full day's free allowance, in looks: what the cell shows as full.
   var FULL = 83;
 
@@ -166,7 +171,8 @@
       var headers = {};
       headers[token.headerName] = token.token;
       var payload;
-      if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+      if (window.FormData && body instanceof FormData) { payload = body; }
+      else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
       return call(path, { method: method, headers: headers, body: payload });
     }).then(function (r) {
       if (r.status === 403 && !retry) { return request(method, path, body, true); }
@@ -381,7 +387,6 @@
       box.textContent = '';
       SLOTS.forEach(function (s) {
         var mine = data.garments.filter(function (g) { return g.slot === s[0]; });
-        if (!mine.length) { return; }
         var row = el('div', 'row');
         row.appendChild(el('h2', null, s[1]));
         var rail = el('div', 'rail');
@@ -398,8 +403,25 @@
           b.appendChild(pic);
           b.appendChild(el('span', 'name', g.name));
           if (g.price && g.state !== 'owned') { b.appendChild(el('span', 'price', g.price)); }
-          rail.appendChild(b);
+          // The picked piece shows a way to change it: a button of its own beside the card's, not inside it.
+          var cell = el('div', 'cell');
+          cell.appendChild(b);
+          var more = el('button', 'more');
+          more.type = 'button';
+          more.dataset.id = g.id;
+          more.setAttribute('aria-label', 'Change ' + g.name);
+          more.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/></svg>';
+          cell.appendChild(more);
+          rail.appendChild(cell);
         });
+        var add = el('button', 'piece add');
+        add.type = 'button';
+        add.dataset.add = s[0];
+        var plus = el('span', 'pic');
+        plus.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+        add.appendChild(plus);
+        add.appendChild(el('span', 'name', 'Add'));
+        rail.appendChild(add);
         row.appendChild(rail);
         box.appendChild(row);
         if (scrolled[s[0]]) { rail.scrollLeft = scrolled[s[0]]; }
@@ -416,10 +438,17 @@
       row.appendChild(places);
       box.appendChild(row);
     }
-    box.querySelectorAll('.piece').forEach(function (b) {
+    box.querySelectorAll('.piece:not(.add)').forEach(function (b) {
       var on = sel[b.dataset.slot] === +b.dataset.id;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.parentNode.querySelector('.more').hidden = !on;
+    });
+    box.querySelectorAll('.piece.add').forEach(function (b) {
+      var busyHere = !!adding[b.dataset.add];
+      b.classList.toggle('busy', busyHere);
+      b.disabled = busyHere;
+      b.querySelector('.name').textContent = busyHere ? 'Adding…' : 'Add';
     });
     box.querySelectorAll('.place').forEach(function (b) {
       var on = sel.place === +b.dataset.id;
@@ -593,6 +622,297 @@
     layer.focus({ preventScroll: true });
   }
 
+  // ── Adding a piece, and changing one: a sheet that rises from the foot of the screen ──
+  var SLOT_WORD = { top: 'top', bottom: 'bottom', shoes: 'shoes', coat: 'coat' };
+  function lastState() { try { var v = localStorage.getItem('closet-state'); return v === 'ordered' || v === 'wish' ? v : 'owned'; } catch (e) { return 'owned'; } }
+
+  // A photo from the phone, made no larger than the server keeps and always a JPEG (phones hand over other kinds).
+  function shrink(file) {
+    return new Promise(function (done, fail) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var x = c.getContext('2d');
+        x.fillStyle = '#fff';
+        x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) { done(b); } else { fail(new Error('That picture could not be read.')); } }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('That file is not a picture.')); };
+      img.src = url;
+    });
+  }
+
+  function field(label, name, value, attrs) {
+    var wrap = el('label', 'fld');
+    wrap.appendChild(el('span', null, label));
+    var input = el('input');
+    input.name = name;
+    input.value = value || '';
+    input.autocomplete = 'off';
+    input.setAttribute('enterkeyhint', 'done');
+    Object.keys(attrs || {}).forEach(function (k) { input.setAttribute(k, attrs[k]); });
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function openSheet(mode, slot, g) {
+    closeSheet(true);
+    var d = mode === 'add' ? (drafts[slot] = drafts[slot] || { state: lastState() }) : { name: g.name, state: g.state, price: g.price, url: g.url, words: g.words };
+    var scrim = el('div', 'scrim'), panel = el('div', 'sheet');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'sheet-title');
+    panel.tabIndex = -1;
+
+    var grip = el('div', 'grip');
+    var grab = el('div', 'grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grip.appendChild(grab);
+    var top = el('div', 'stop');
+    var cancel = el('button', 'tb l', 'Cancel');
+    cancel.type = 'button';
+    var title = el('h3', null, mode === 'add' ? 'New ' + SLOT_WORD[slot] : 'Change');
+    title.id = 'sheet-title';
+    var done = el('button', 'tb r', mode === 'add' ? 'Add' : 'Save');
+    done.type = 'button';
+    top.appendChild(cancel); top.appendChild(title); top.appendChild(done);
+    grip.appendChild(top);
+    panel.appendChild(grip);
+
+    var body = el('div', 'body');
+    var note = el('div', 'notice');
+    note.setAttribute('role', 'alert');
+    note.hidden = true;
+    body.appendChild(note);
+
+    var head = el('div', 'shothead');
+    var shot, pickFile = null;
+    if (mode === 'add') {
+      shot = el('button', 'shot');
+      shot.type = 'button';
+      pickFile = el('input');
+      pickFile.type = 'file';
+      pickFile.accept = 'image/*';
+      pickFile.hidden = true;
+      pickFile.setAttribute('aria-hidden', 'true');
+      pickFile.tabIndex = -1;
+      head.appendChild(pickFile);
+    } else {
+      shot = el('div', 'shot still');
+      if (g.card) { shot.appendChild(picture(g.card, '')); }
+    }
+    head.appendChild(shot);
+    body.appendChild(head);
+
+    var form = el('div', 'form');
+    var name = field('Name', 'name', d.name, { maxlength: '80', autocapitalize: 'sentences' });
+    form.appendChild(name);
+    var seg = el('div', 'seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Yours, on its way, or a wish');
+    STATES.forEach(function (st) {
+      var b = el('button', 'place', st[1]);
+      b.type = 'button';
+      b.dataset.state = st[0];
+      seg.appendChild(b);
+    });
+    form.appendChild(seg);
+    var two = el('div', 'two');
+    var price = field('Price', 'price', d.price, { maxlength: '30', inputmode: 'decimal' });
+    var link = field('Shop link', 'url', d.url, { maxlength: '1000', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
+    two.appendChild(price); two.appendChild(link);
+    form.appendChild(two);
+    var words = null, remove = null;
+    if (mode === 'edit') {
+      // What the picture maker is told this piece is: its colour first. Reworded here when a look gets it wrong.
+      words = field('Described as', 'words', d.words, { maxlength: '400', autocapitalize: 'off' });
+      form.appendChild(words);
+      remove = el('button', 'btn danger', 'Remove');
+      remove.type = 'button';
+      form.appendChild(remove);
+    }
+    body.appendChild(form);
+    panel.appendChild(body);
+
+    var me = { mode: mode, slot: slot, id: g ? g.id : null, panel: panel, scrim: scrim, busy: false };
+    sheet = me;
+
+    function val(wrap) { return wrap.querySelector('input').value.trim(); }
+    function drawShot() {
+      if (mode !== 'add') { return; }
+      shot.textContent = '';
+      if (d.preview) {
+        var img = new Image();
+        img.alt = 'The photo you picked';
+        img.src = d.preview;
+        shot.appendChild(img);
+        shot.setAttribute('aria-label', 'Pick another photo');
+      } else {
+        shot.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Photo</span>';
+        shot.removeAttribute('aria-label');
+      }
+    }
+    function draw() {
+      seg.querySelectorAll('button').forEach(function (b) {
+        var on = b.dataset.state === d.state;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var ready = !!val(name) && (mode === 'edit' ? !!val(words) : !!d.blob);
+      done.disabled = me.busy || !ready;
+      done.textContent = me.busy ? (mode === 'add' ? 'Adding…' : 'Saving…') : (mode === 'add' ? 'Add' : 'Save');
+      if (remove) {
+        var sure = Date.now() < (me.sureUntil || 0);
+        remove.textContent = sure ? 'Remove for good' : 'Remove';
+        remove.classList.toggle('sure', sure);
+        remove.disabled = me.busy;
+      }
+    }
+    function say(text) { note.hidden = !text; note.textContent = text || ''; if (text) { body.scrollTop = 0; } }
+    function keepDraft() { d.name = val(name); d.price = val(price); d.url = val(link); }
+    function takeFile(file) {
+      if (!file) { return; }
+      say(null);
+      shrink(file).then(function (blob) {
+        if (d.preview) { URL.revokeObjectURL(d.preview); }
+        d.blob = blob;
+        d.preview = URL.createObjectURL(blob);
+        drawShot();
+        draw();
+        // The photo is in: the name is what is left to give.
+        if (!val(name) && matchMedia('(hover: hover) and (pointer: fine)').matches) { name.querySelector('input').focus(); }
+      }).catch(function (e) { say(e.message); });
+    }
+
+    function send() {
+      if (me.busy || done.disabled) { return; }
+      if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+      say(null);
+      me.busy = true;
+      draw();
+      var after;
+      if (mode === 'add') {
+        keepDraft();
+        var fd = new FormData();
+        fd.append('photo', d.blob, 'photo.jpg');
+        fd.append('slot', slot);
+        fd.append('name', d.name);
+        fd.append('state', d.state);
+        fd.append('price', priced(d.price));
+        fd.append('url', d.url);
+        try { localStorage.setItem('closet-state', d.state); } catch (e) {}
+        adding[slot] = true;
+        // The piece is on its way: the sheet goes, and the row says so until its card is drawn.
+        closeSheet();
+        render();
+        after = request('POST', '/api/garments', fd).then(function (answer) {
+          var added = answer.added;
+          delete answer.added;
+          delete adding[slot];
+          if (d.preview) { URL.revokeObjectURL(d.preview); }
+          delete drafts[slot];
+          problem(null);
+          take(answer, true);
+          // Added to be tried on: it is picked, and its row shows it.
+          sel[slot] = added;
+          sureUntil = 0;
+          keepPick();
+          render();
+          var rail = document.querySelector('.rail[data-slot="' + slot + '"]');
+          if (rail) { rail.scrollTo ? rail.scrollTo({ left: rail.scrollWidth, behavior: 'smooth' }) : (rail.scrollLeft = rail.scrollWidth); }
+        }).catch(function (e) {
+          // Still filled in: opening the sheet again shows it as it was.
+          delete adding[slot];
+          problem(e.message);
+          render();
+        });
+        return after;
+      }
+      request('PATCH', '/api/garments/' + me.id, { name: val(name), state: d.state, price: priced(val(price)), url: val(link), words: val(words) })
+        .then(function (answer) { problem(null); take(answer, true); closeSheet(); render(); })
+        .catch(function (e) { me.busy = false; say(e.message); draw(); });
+    }
+    function removeIt() {
+      if (me.busy) { return; }
+      clearTimeout(me.sureTimer);
+      if (Date.now() >= (me.sureUntil || 0)) {
+        me.sureUntil = Date.now() + 3000;
+        me.sureTimer = setTimeout(function () { me.sureUntil = 0; if (sheet === me) { draw(); } }, 3000);
+        draw();
+        return;
+      }
+      me.sureUntil = 0;
+      me.busy = true;
+      draw();
+      request('DELETE', '/api/garments/' + me.id)
+        .then(function (answer) { problem(null); take(answer, true); looksDrawn = null; closeSheet(); render(); })
+        .catch(function (e) { me.busy = false; say(e.message); draw(); });
+    }
+
+    cancel.addEventListener('click', function () { if (mode === 'add') { keepDraft(); } closeSheet(); });
+    scrim.addEventListener('click', function () { if (mode === 'add') { keepDraft(); } closeSheet(); });
+    done.addEventListener('click', send);
+    if (remove) { remove.addEventListener('click', removeIt); }
+    if (pickFile) {
+      shot.addEventListener('click', function () { pickFile.click(); });
+      pickFile.addEventListener('change', function () { takeFile(pickFile.files && pickFile.files[0]); pickFile.value = ''; });
+      // On a computer a copied picture can simply be pasted.
+      panel.addEventListener('paste', function (e) {
+        var items = (e.clipboardData && e.clipboardData.files) || [];
+        for (var i = 0; i < items.length; i++) { if (/^image\//.test(items[i].type)) { e.preventDefault(); takeFile(items[i]); return; } }
+      });
+    }
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || me.busy) { return; }
+      d.state = b.dataset.state;
+      draw();
+    });
+    form.addEventListener('input', function () { if (mode === 'add') { keepDraft(); } draw(); });
+    // Done on the keyboard puts the keyboard away; the sheet's own button sends.
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+    });
+    panel.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); if (mode === 'add') { keepDraft(); } closeSheet(); }
+    });
+
+    drawShot();
+    draw();
+    document.documentElement.appendChild(scrim);
+    document.documentElement.appendChild(panel);
+    requestAnimationFrame(function () { scrim.classList.add('on'); });
+    if (window.osmosisSheet) {
+      panel.classList.add('on');
+      osmosisSheet(panel, { body: body, grips: '.grip', close: function (ms) { if (mode === 'add') { keepDraft(); } closeSheet(false, ms); } }).open();
+    } else { requestAnimationFrame(function () { panel.classList.add('on'); }); }
+    panel.focus({ preventScroll: true });
+  }
+
+  // A bare number is a price in euros.
+  function priced(text) { return /^\d+([.,]\d{1,2})?$/.test(text || '') ? '€' + text : (text || ''); }
+
+  function closeSheet(instant, ms) {
+    var me = sheet;
+    if (!me) { return; }
+    sheet = null;
+    clearTimeout(me.sureTimer);
+    var panel = me.panel, scrim = me.scrim;
+    // A field still being typed in lets go, so the keyboard leaves with the sheet.
+    if (panel.contains(document.activeElement) && document.activeElement.blur) { document.activeElement.blur(); }
+    var gone = function () { panel.remove(); scrim.remove(); };
+    if (instant) { gone(); return; }
+    scrim.classList.remove('on');
+    if (panel.osmosisSheet) { panel.classList.remove('on'); panel.osmosisSheet.close(typeof ms === 'number' ? ms : 0, gone); return; }
+    panel.classList.remove('on');
+    setTimeout(gone, 340);
+  }
+
   $('wear').addEventListener('click', wearIt);
   $('forget').addEventListener('click', forgetLook);
   $('zoom').addEventListener('click', enlarge);
@@ -616,7 +936,9 @@
   });
   $('pick').addEventListener('click', function (e) {
     if (busy) { return; }
-    var piece = e.target.closest('.piece'), spot = e.target.closest('.place');
+    var piece = e.target.closest('.piece'), spot = e.target.closest('.place'), more = e.target.closest('.more');
+    if (more) { var g = garment(+more.dataset.id); if (g) { openSheet('edit', g.slot, g); } return; }
+    if (piece && piece.dataset.add) { openSheet('add', piece.dataset.add); return; }
     if (piece) {
       var slot = piece.dataset.slot, id = +piece.dataset.id;
       // A second tap takes the piece off again.

@@ -56,6 +56,18 @@ public final class Prompts {
                 + "Photorealistic photograph, natural fabric texture and folds.";
     }
 
+    /** A garment photographed any which way (image 1), redrawn as a tidy product picture for its card. */
+    public static String card(String words, String slot) {
+        if ("shoes".equals(slot)) {
+            return "The same " + words.strip() + " as in image 1 but with nobody wearing them: the pair side by side, seen from the "
+                    + "front at a slight angle, alone on a pure white background, soft even light, no person, no feet, no text. "
+                    + "Product catalogue photograph.";
+        }
+        return "The same " + words.strip() + " as in image 1 but with nobody wearing it: laid flat and neatly arranged, seen "
+                + "straight from above, the whole garment in frame, alone on a pure white background, soft even light, no person, "
+                + "no mannequin, no hands, no text. Product catalogue photograph.";
+    }
+
     /** The garments of {@code worn} that have a picture of their own, in the order {@link #look} numbers them. */
     public static List<Garment> pictures(List<Garment> worn) {
         return worn.stream().filter(g -> g.getRef() != null).toList();

@@ -290,6 +290,20 @@ h2::before {
     background: rgba(12, 16, 22, .78); color: #F2F4FA; }
 .piece .tag.ordered { background: var(--brand-deep); color: #E3E8FF; }
 
+/* The picked piece's way to change it, in the picture's corner; its touch area reaches 44pt. */
+.cell { position: relative; flex: none; }
+.more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
+    background: rgba(12, 16, 22, .78); color: #F2F4FA; cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1); }
+.more::after { content: ''; position: absolute; inset: -7px; }
+.more:active { transform: scale(.9); transition-duration: 90ms; }
+.more:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* The last card of every row adds a piece to it. */
+.piece.add .pic { display: grid; place-items: center; background: none; border-style: dashed; border-color: rgba(var(--lift), .22); color: var(--soft); }
+.piece.add .name { color: var(--soft); }
+.piece.add.busy .pic { animation: closet-wait 1.2s ease-in-out infinite; }
+.piece.add:disabled { cursor: default; }
+@keyframes closet-wait { 50% { border-color: var(--gold); color: var(--gold-ink); } }
+
 /* Where to stand: three places, one lit. */
 .places { display: flex; gap: 8px; margin-left: var(--gutter-left); margin-right: var(--gutter-right); }
 .place { flex: 1; min-height: 46px; padding: 8px 10px; border-radius: 14px; border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .06);
@@ -328,6 +342,48 @@ h2::before {
 .twinacts { display: flex; gap: 10px; margin-top: 16px; }
 .twinacts .btn { flex: 1; }
 
+/* ── The sheet for a new piece, or for changing one (the fleet's sheet: osmosis-sheet.js moves it) ── */
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 12, .55); opacity: 0; transition: opacity .28s; }
+.scrim.on { opacity: 1; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; width: min(100%, 640px); max-height: calc(94vh / var(--z, 1)); display: flex; flex-direction: column;
+    /* It hangs on <html>, outside the body, so it brings the body's type with it. */
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
+    background: var(--menu-solid); color: var(--text); border-radius: 28px 28px 0 0; box-shadow: 0 -10px 40px -20px rgba(0, 0, 0, .4);
+    transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .8, .3, 1); }
+.sheet.on { transform: none; }
+.sheet:focus { outline: none; }
+.sheet .grip { flex: none; padding: 8px 16px 0; touch-action: none; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: rgba(var(--lift), .22); margin: 0 auto 4px; }
+.sheet .stop { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.sheet .stop h3 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; text-align: center; min-width: 0; letter-spacing: -.01em; }
+.sheet .tb { min-width: 76px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 17px; color: var(--gold-ink); letter-spacing: -.02em; cursor: pointer; touch-action: manipulation; }
+.sheet .tb.l { text-align: left; }
+.sheet .tb.r { text-align: right; font-weight: 800; }
+.sheet .tb:active { opacity: .5; }
+.sheet .tb:disabled { color: var(--soft); opacity: .6; cursor: default; }
+.sheet .tb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.sheet .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+.sheet .notice { margin: 0 0 12px; }
+.shothead { display: flex; justify-content: center; margin-bottom: 16px; }
+.shot { width: 148px; aspect-ratio: 1; padding: 0; border-radius: 20px; overflow: hidden; display: grid; place-items: center; align-content: center; gap: 6px;
+    border: 1px dashed rgba(var(--lift), .26); background: rgba(var(--lift), .05); color: var(--soft); font: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), border-color 200ms ease; }
+.shot:has(img) { border-style: solid; border-color: var(--glass-edge); background: #fff; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot.still { cursor: default; }
+button.shot:active { transform: scale(.97); transition-duration: 90ms; }
+.shot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fld > span { font-size: 13px; font-weight: 700; color: var(--soft); }
+.fld input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(var(--lift), .16); background: rgba(var(--lift), .05);
+    color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.fld input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
+.two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.seg { display: flex; gap: 8px; }
+.btn.danger { color: var(--ember); margin-top: 6px; }
+.btn.danger.sure { background: var(--ember); border-color: transparent; color: #1E0802; font-weight: 800; }
+
 /* ── A look, as large as the screen allows; a tap anywhere puts it back ── */
 .viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(6, 8, 14, .94); cursor: zoom-out;
     animation: closet-fade 200ms ease-out; }
@@ -338,6 +394,9 @@ h2::before {
     .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:not(:disabled):hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
     .place:not(.on):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
+    .piece.add:not(:disabled):hover .pic, button.shot:hover { border-color: var(--gold); color: var(--gold-ink); }
+    .more:hover { background: rgba(12, 16, 22, .95); }
+    .sheet .tb:not(:disabled):hover { opacity: .75; }
     .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover, .twin:not(.on):hover { border-color: rgba(var(--lift), .34); }
     .twinbtn:hover { border-color: var(--gold); }
 }
