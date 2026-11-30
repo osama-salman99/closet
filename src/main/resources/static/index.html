@@ -85,6 +85,7 @@
           <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
           <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
           <button class="forget" id="forget" type="button" aria-label="Forget this look" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
+          <button class="cmp" id="cmp" type="button" aria-label="Compare two looks" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
           <button class="spin" id="spin" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="spin-text">Spin</span></button>
         </div>
         <div class="looks" id="looks" role="group" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i></span></div>
@@ -623,6 +624,7 @@
     spin.classList.toggle('sure', spinSure && !(made && made.spin));
     var forget = $('forget'), sure = Date.now() < sureUntil;
     forget.hidden = !made || !!busy || turning;
+    $('cmp').hidden = !!busy || data.looks.length < 2;
     forget.classList.toggle('sure', sure);
     $('forget-text').hidden = !sure;
 
@@ -717,6 +719,79 @@
     request('POST', '/api/looks/' + id + '/spin')
       .then(function (answer) { take(answer, true); render(); })
       .catch(function (e) { delete wanted[id]; delete made.turning; problem(e.message); render(); load(); });
+  }
+
+  // Two looks side by side, as large as the screen allows. The highlighted side is the one a tap in the strip
+  // below changes; after a pick the other side is highlighted, so two taps choose both.
+  function openCompare() {
+    if (!data || data.looks.length < 2 || busy) { return; }
+    var made = madeLook();
+    var picks = [made ? made.id : data.looks[0].id, null], side = 1;
+    picks[1] = data.looks.filter(function (l) { return l.id !== picks[0]; })[0].id;
+    var layer = el('div', 'compare');
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute('aria-label', 'Compare two looks');
+    var head = el('div', 'chead');
+    head.appendChild(el('h3', null, 'Compare'));
+    var done = el('button', 'tb r', 'Done');
+    done.type = 'button';
+    head.appendChild(done);
+    layer.appendChild(head);
+    var panes = el('div', 'cpanes');
+    var pane = [0, 1].map(function (i) {
+      var b = el('button', 'cpane');
+      b.type = 'button';
+      b.addEventListener('click', function () { side = i; draw(); });
+      panes.appendChild(b);
+      return b;
+    });
+    layer.appendChild(panes);
+    var strip = el('div', 'cstrip');
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-label', 'Looks to compare');
+    data.looks.forEach(function (l, i) {
+      var b = el('button', 'look');
+      b.type = 'button';
+      b.dataset.id = l.id;
+      b.setAttribute('aria-label', 'Look ' + (data.looks.length - i));
+      b.appendChild(picture(l.file, ''));
+      b.addEventListener('click', function () { picks[side] = l.id; side = 1 - side; draw(); });
+      strip.appendChild(b);
+    });
+    layer.appendChild(strip);
+    function draw() {
+      pane.forEach(function (b, i) {
+        var l = data.looks.filter(function (x) { return x.id === picks[i]; })[0];
+        var img = b.querySelector('img');
+        if (!img || img.dataset.file !== l.file) {
+          b.textContent = '';
+          img = picture(l.file, i ? 'Right look' : 'Left look');
+          img.dataset.file = l.file;
+          b.appendChild(img);
+        }
+        b.classList.toggle('on', i === side);
+        b.setAttribute('aria-pressed', i === side ? 'true' : 'false');
+        b.setAttribute('aria-label', (i ? 'Right' : 'Left') + ' side' + (i === side ? ', the next look picked goes here' : ''));
+      });
+      strip.querySelectorAll('.look').forEach(function (b) {
+        var id = +b.dataset.id;
+        b.classList.toggle('on', id === picks[0] || id === picks[1]);
+      });
+    }
+    function close() {
+      if (layer.classList.contains('going')) { return; }
+      layer.classList.add('going');
+      setTimeout(function () { layer.remove(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180);
+      document.removeEventListener('keydown', esc, true);
+      $('cmp').focus({ preventScroll: true });
+    }
+    function esc(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    done.addEventListener('click', close);
+    document.addEventListener('keydown', esc, true);
+    draw();
+    document.documentElement.appendChild(layer);
+    done.focus({ preventScroll: true });
   }
 
   // A look as large as the screen allows; a tap anywhere puts it back. On <html>: the body is clipped short on iOS.
@@ -1182,6 +1257,7 @@
   $('forget').addEventListener('click', forgetLook);
   $('spin').addEventListener('click', spinIt);
   $('zoom').addEventListener('click', enlarge);
+  $('cmp').addEventListener('click', openCompare);
   $('free').addEventListener('click', openUsage);
   turnByHand($('mirror'), function () {
     var made = madeLook();

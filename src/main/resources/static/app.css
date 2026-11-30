@@ -253,6 +253,12 @@ h2::before {
     display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
 .forget svg { flex: none; }
 .forget.sure { background: var(--ember); border-color: transparent; color: #1E0802; }
+/* Compare: bottom left of the mirror, the same dark glass as the others. */
+.cmp { position: absolute; z-index: 4; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 22px; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA;
+    display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1); }
+.cmp:active { transform: scale(.94); transition-duration: 90ms; }
+.cmp:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .forget:active { transform: scale(.96); }
 .forget:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
@@ -424,6 +430,27 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(6, 8, 14, .94); cursor: zoom-out;
     animation: closet-fade 200ms ease-out; }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
+/* Two looks side by side over the whole screen, the strip of looks below to choose them. On <html>: the body is
+   clipped short on iOS. */
+.compare { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 12px; background: #0B0E17; color: #F2F4FA;
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    animation: closet-fade 200ms ease-out; }
+@media (display-mode: standalone) { .compare { position: absolute; height: 100vh; } }
+html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
+.compare.going { opacity: 0; transition: opacity 180ms ease-in; pointer-events: none; }
+.chead { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-left: 4px; }
+.chead h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.chead .tb { min-width: 76px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 800; color: #C9D0FF; text-align: right; cursor: pointer; touch-action: manipulation; }
+.chead .tb:active { opacity: .5; }
+.cpanes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cpane { min-width: 0; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, .05); cursor: pointer; touch-action: manipulation; }
+.cpane img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cpane.on { border-color: #C9D0FF; }
+.cpane:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cstrip { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cstrip::-webkit-scrollbar { display: none; }
+.cstrip .look { width: 60px; }
 .viewer:has(video) { touch-action: none; }
 @media (display-mode: standalone) { .viewer { position: absolute; height: 100vh; } }
 
@@ -456,7 +483,8 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 @media (prefers-reduced-motion: reduce) {
     .field, .veil::before, .shot .reading { animation: none; }
     .mbar i, .free { transition: none; }
-    .btn, .btn.primary:hover, .btn:active, .piece .pic, .look { transition: none; transform: none; }
+    .compare { animation: none; }
+    .btn, .btn.primary:hover, .btn:active, .piece .pic, .look, .cmp { transition: none; transform: none; }
 }
 
 /* ── Faint shapes where the room will appear, until the first answer, with a soft shine sweeping across ──
