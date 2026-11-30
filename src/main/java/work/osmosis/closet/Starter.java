@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
+import work.osmosis.closet.ai.Prompts;
 import work.osmosis.closet.domain.Garment;
 import work.osmosis.closet.domain.GarmentRepository;
 import work.osmosis.closet.domain.Place;
@@ -56,6 +57,7 @@ public class Starter implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         takeInbox();
+        redrawOldPlaces();
         if (places.count() == 0) {
             places.save(new Place("Street", "on a quiet city street with brick houses and parked bicycles, overcast daylight", 0));
             places.save(new Place("Office", "in a bright modern open-plan office with wooden desks, green plants and large windows, soft daylight", 1));
@@ -74,6 +76,29 @@ public class Starter implements ApplicationRunner {
                     "white leather low-top sneakers with white laces", "white-sneakers", false, 4);
         }
     }
+
+    /**
+     * When the words that put the twin in a place have changed, the twin is put in each place again on the next
+     * "Wear it": the old pictures were drawn the old way. Looks already made stay as they were.
+     */
+    void redrawOldPlaces() {
+        String drawn = settings.findById(BASE_STYLE).map(Setting::getValue).orElse(null);
+        if (Prompts.BASE_STYLE.equals(drawn)) {
+            return;
+        }
+        for (Place p : places.findAll()) {
+            if (p.getBase() != null) {
+                String old = p.getBase();
+                p.setBase(null, null);
+                places.save(p);
+                pictures.delete(old);
+            }
+        }
+        settings.save(new Setting(BASE_STYLE, Prompts.BASE_STYLE));
+        log.info("The places will be drawn again (style {})", Prompts.BASE_STYLE);
+    }
+
+    static final String BASE_STYLE = "base-style";
 
     /** Each file is taken in and then removed, so nothing is taken twice. */
     void takeInbox() {

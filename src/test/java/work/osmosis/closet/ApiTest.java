@@ -118,6 +118,24 @@ class ApiTest {
         mvc.perform(get("/pictures/00000000-0000-0000-0000-000000000000.jpg").cookie(OWNER)).andExpect(status().isNotFound());
     }
 
+    /** A Closet whose places were drawn with older words gets them drawn again, so the twin stops looking pasted in. */
+    @Test
+    void placesDrawnTheOldWayAreDrawnAgain() throws Exception {
+        String s = aTwin();
+        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street"))).andExpect(status().isOk());
+        jdbc.update("UPDATE setting SET setting_value = '1' WHERE name = 'base-style'");
+        starter.run(new DefaultApplicationArguments());
+        cloudflare.reset();
+        String after = state();
+        assertThat((Object) JsonPath.read(after, "$.places[0].file")).isNull();
+        mvc.perform(change(post("/api/looks"), wear(after, "Grey hoodie", "Chinos", "Street"))).andExpect(status().isOk());
+        assertThat(cloudflare.asked).hasSize(2);
+        assertThat(cloudflare.asked.get(0).prompt()).contains("Relight the person to match the scene");
+        // Started again with nothing new: the places just drawn stay.
+        starter.run(new DefaultApplicationArguments());
+        assertThat((String) JsonPath.read(state(), "$.places[0].file")).isNotBlank();
+    }
+
     @Test
     void nothingCanBeWornBeforeATwinIsChosen() throws Exception {
         String s = state();
@@ -139,7 +157,8 @@ class ApiTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(cloudflare.asked).hasSize(3);
         var base = cloudflare.asked.get(1);
-        assertThat(base.prompt()).contains("The person from image 1", "quiet city street");
+        assertThat(base.prompt()).contains("The person from image 1", "quiet city street",
+                "Relight the person to match the scene");
         assertThat(base.pictures()).isEqualTo(1);
         var look = cloudflare.asked.get(2);
         // The sweater and the jeans have pictures of their own (images 2 and 3); the boots are words only.

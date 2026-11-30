@@ -23,13 +23,24 @@ public final class Prompts {
                 + "natural skin texture.";
     }
 
-    /** The twin of image 1, moved to a place and otherwise unchanged. */
+    /**
+     * The twin of image 1, moved to a place and otherwise unchanged. The twin comes from a studio photo, and told
+     * only "standing in this place" the model kept the studio's flat light, so the person looked cut out and pasted
+     * on the street. Asking for the place's own light, a shadow at the feet and the
+     * background a little out of focus makes person and place one photograph.
+     */
     public static String base(String place) {
         return "The person from image 1 with exactly the same face, hair, body and clothes, standing relaxed and "
-                + "facing the camera, arms loose at the sides, " + place.strip() + ". Full body from head to toe in frame, "
-                + "centred, with space above the head and below the feet. Photorealistic candid photograph, 50mm lens, "
-                + "eye level, natural colours.";
+                + "facing the camera, arms loose at the sides, " + place.strip() + ". Relight the person to match the scene: "
+                + "the light of this place falls on their skin, hair and clothes, with the same colour, direction and softness "
+                + "as on everything around them, natural shadows, and a soft shadow on the ground at their feet. "
+                + "The background is slightly out of focus, like a real photo taken at f/2.8, so the person and the place "
+                + "were clearly photographed together. Full body from head to toe in frame, centred, with space above the "
+                + "head and below the feet. Photorealistic candid photograph, 50mm lens, eye level.";
     }
+
+    /** Which version of {@link #base} the places were drawn with: raise it when the words change, to redraw them. */
+    public static final String BASE_STYLE = "2";
 
     /**
      * Image 1 (the twin in a place) with only the clothes changed. {@code worn} lists the garments in the order
