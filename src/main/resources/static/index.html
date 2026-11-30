@@ -402,6 +402,11 @@
     var t = aimOf(v);
     if (t != null && !v.seeking) { v.currentTime = t; }
   }
+  // Where the twin faces now: the angle last asked for while held, else where the clip stands.
+  function angleOf(v) {
+    if (v.closetWant != null) { return v.closetWant; }
+    return v.duration && isFinite(v.duration) ? (v.currentTime || 0) / v.duration : 0;
+  }
   function steer(v) {
     if (v.closetSteer) { return; }
     v.closetSteer = true;
@@ -431,7 +436,7 @@
         steer(v);
         v.pause();
         drag.v = v;
-        drag.share = v.duration && isFinite(v.duration) ? (v.currentTime || 0) / v.duration : 0;
+        drag.share = angleOf(v);
         drag.x = e.clientX;
         dx = 0;
         try { area.setPointerCapture(e.pointerId); } catch (err) { /* the drag still works without it */ }
@@ -903,10 +908,10 @@
       var small = $('mirror').querySelector('video.clip');
       if (held === made.id && small) {
         // Held by hand: the large one opens at the same angle, still.
-        var at = small.currentTime;
-        clip.addEventListener('loadedmetadata', function () { clip.currentTime = at; }, { once: true });
         roll(clip);
         clip.pause();
+        steer(clip);
+        seekTo(clip, angleOf(small));
       } else { clip.autoplay = true; roll(clip); }
       turnByHand(layer, function () { return clip; });
     } else { layer.appendChild(picture(shown, 'Your twin in this look')); }
