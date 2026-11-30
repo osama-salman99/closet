@@ -50,6 +50,25 @@ public class Studio {
     private static final long BASE_SEED = 7, LOOK_SEED = 5, CARD_SEED = 3;
     /** A garment's card is square; its own photo is kept no larger than this on its longest side. */
     static final int CARD = 768, PHOTO = 1024;
+    /**
+     * A piece's photo goes to the picture maker at most this long on its longer side. In a 768x1024 look a piece
+     * fills at most about 500 pixels, so more detail than this never shows, and every 512x512 sent costs 5.37 of
+     * the day's 10,000: at 1024 a photo cost up to 21.5, now at most 5.4, about a quarter less per look.
+     */
+    static final int SENT = 512;
+
+    /** The photo as small as the picture maker can use it; a photo already that small goes as it is. */
+    static byte[] sendable(byte[] photo) {
+        int[] s = size(photo);
+        if (Math.max(s[0], s[1]) <= SENT) {
+            return photo;
+        }
+        try {
+            return jpeg(fit(ImageIO.read(new java.io.ByteArrayInputStream(photo)), SENT, SENT, false));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 
     private final PictureMaker maker;
     private final Pictures pictures;
@@ -104,7 +123,7 @@ public class Studio {
             List<byte[]> sent = new ArrayList<>();
             sent.add(pictures.read(place.getBase()));
             for (Garment g : Prompts.pictures(worn)) {
-                sent.add(pictures.read(g.getRef()));
+                sent.add(sendable(pictures.read(g.getRef())));
             }
             byte[] made = make(Prompts.look(worn), LOOK_SEED, sent);
             double seconds = (System.nanoTime() - started) / 1e9;

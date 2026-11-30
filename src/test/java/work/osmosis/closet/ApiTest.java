@@ -124,7 +124,7 @@ class ApiTest {
         jdbc.update("INSERT INTO setting (name, setting_value) VALUES (?, '2'), (?, '1'), (?, '5')",
                 "spins-" + month + "-01", "spins-" + month + "-02", "spins-" + before + "-28");
         String s = state();
-        assertThat((Integer) JsonPath.read(s, "$.free.perDay")).isEqualTo(83);
+        assertThat((Integer) JsonPath.read(s, "$.free.perDay")).isEqualTo(Allowance.PER_DAY / Allowance.PER_LOOK);
         assertThat((Integer) JsonPath.read(s, "$.spins.perDay")).isEqualTo(6);
         assertThat((Integer) JsonPath.read(s, "$.spins.month")).isEqualTo(3);
         assertThat((String) JsonPath.read(s, "$.spins.monthCost")).isEqualTo("$1.05");

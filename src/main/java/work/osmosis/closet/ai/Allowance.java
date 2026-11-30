@@ -17,8 +17,11 @@ import work.osmosis.closet.domain.DayUseRepository;
 public class Allowance {
 
     public static final int PER_DAY = 10_000;
-    /** A look with three garment pictures costs about 110; rounded up so "left" is never optimistic. */
-    public static final int PER_LOOK = 120;
+    /**
+     * A look: 78 for the 768x1024 picture, 16 for the place picture sent along, at most 5.4 for each of up to four
+     * pieces (sent at 512 at most), so at most 116; counted as that so "left" is never optimistic.
+     */
+    public static final int PER_LOOK = 116;
 
     private final DayUseRepository days;
 

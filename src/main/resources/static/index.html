@@ -130,7 +130,7 @@
   var drafts = {};           // a new piece half filled in, per slot, so closing the sheet loses nothing
   var adding = {};           // slots whose new piece is on its way to the server
   // A full day's free allowance, in looks: what the cell shows as full.
-  var FULL = 83;
+  var FULL = 86;
 
   try { sel = JSON.parse(localStorage.getItem('closet-pick') || '{}') || {}; } catch (e) { sel = {}; }
   function keepPick() { try { localStorage.setItem('closet-pick', JSON.stringify(sel)); } catch (e) {} }
