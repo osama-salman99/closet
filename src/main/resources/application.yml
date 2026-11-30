@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: closet
+  datasource:
+    # The VPS's PostgreSQL, which both running copies share during a release.
+    # The password comes from the environment (CLOSET_DB_PASSWORD).
+    url: jdbc:postgresql://localhost:5432/closet
+    username: closet
+    password: ${CLOSET_DB_PASSWORD:}
+    hikari:
+      # Kept small: several apps can share one PostgreSQL server's connections.
+      maximum-pool-size: 3
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  web:
+    error:
+      # Lets the page show why something was refused ("Today's free pictures are used up.").
+      # Spring Boot 4 moved this from server.error and ignores the old name.
+      include-message: always
+
+server:
+  port: 8320
+  address: 127.0.0.1
+  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  forward-headers-strategy: framework
+
+management:
+  server:
+    # Actuator on its own 127.0.0.1-only port, never proxied. The deployer polls it to decide
+    # rollback; on the main port the SSO wall's 302 would read as healthy.
+    port: 8321
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    work.osmosis.closet: INFO
+
+closet:
+  # Pictures live in <data-dir>/pictures: /opt/closet/data on the VPS, shared by both copies.
+  data-dir: ./data
+  ai:
+    # The "closet-ai" Cloudflare Worker (cloudflare/worker.js) and the token only it and this app know,
+    # both from /root/.secrets/closet.env.
+    url: ${CLOSET_AI_URL:}
+    token: ${CLOSET_AI_TOKEN:}
+
+osmosis:
+  auth:
+    # The privilege prefix: closet:view looks, closet:edit makes pictures and changes the wardrobe (the owner holds both).
+    service: closet
+    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-dark.png

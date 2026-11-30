@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- maximum-scale stops the phone zooming in on a field being typed in; iOS still lets you pinch to zoom. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Closet</title>
+<meta name="color-scheme" content="light dark">
+<!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
+<style>html{background:#0C1016}@media (prefers-color-scheme: light){html{background:#EEF1F8}}</style>
+<!-- The closet is asked for first, while the opening script and the stylesheets are still on their way. The start-up
+     code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
+<script>try { window.__boot = fetch('/api/closet', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
+<!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
+<script src="https://example.test/osmosis-start.js?2"></script>
+<script>
+/* In its first frame as a home-screen app, iOS reports no status bar (a top safe area of 0) and then
+   moves the whole page down by it. The page keeps the height this phone reported last time and uses
+   it from the first frame, so nothing jumps (the bar's padding takes the larger of the two). */
+(function () {
+  /* Looks for three seconds, counted in time: on some iPhones iOS reports no status bar for longer than
+     half a second, so nothing was remembered and the top sat under iOS's frosted top blur. */
+  var root = document.documentElement, last = 0, until = performance.now() + 3000;
+  try { last = +localStorage.getItem('safe-top') || 0; } catch (e) {}
+  /* Nothing remembered yet (a first start, or a fresh install): use this screen size's usual status-bar height, so the
+     top starts below the blur; the real height replaces it once iOS reports one. */
+  var guess = { 874: 62, 956: 62, 852: 59, 932: 59, 912: 59, 844: 47, 926: 47, 896: 48, 812: 44 }[Math.max(screen.height, screen.width)] || 20;
+  root.style.setProperty('--safe-top-last', (last || guess) + 'px');
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+  root.appendChild(probe);
+  var app = matchMedia('(display-mode: standalone) and (orientation: portrait)');
+  /* iOS may not report the page as a home-screen app in its first frame either, so the page also
+     marks itself from navigator.standalone, which is set from the start, and the bar uses that. */
+  var upright = matchMedia('(orientation: portrait)');
+  function mark() { root.classList.toggle('ios-app', navigator.standalone === true && upright.matches); }
+  mark();
+  if (upright.addEventListener) { upright.addEventListener('change', mark); }
+  function look() {
+    var top = Math.round(probe.getBoundingClientRect().height);
+    if (top > 0 && (app.matches || (navigator.standalone === true && upright.matches))) {
+      if (top !== last) { try { localStorage.setItem('safe-top', top); } catch (e) {} }
+      probe.remove();
+    } else if (performance.now() < until) { requestAnimationFrame(look); } else { probe.remove(); }
+  }
+  look();
+})();
+</script>
+<meta name="theme-color" content="#EEF1F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1016" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Closet">
+<!-- The font comes from here, not Google, fetched with the page. "optional" with the preload: the first frame waits the moment it takes, and the text never swaps font (and shifts) once drawn. -->
+<link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.svg?v=@OSMOSIS_VERSION@" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- What iOS shows while it starts the home-screen app, instead of black: only the page's empty dark background, so the opening takes over from it unseen (iOS cannot pick a launch picture by theme). -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/startup-dark.png?v=1">
+<link rel="stylesheet" href="/brand.css?v=@OSMOSIS_VERSION@">
+<link rel="stylesheet" href="/app.css?v=@OSMOSIS_VERSION@">
+</head>
+<body>
+<div class="field" id="field"></div>
+<div class="wrap">
+  <!-- Fixed above the page: the name, what is left today and the twin never scroll away; only #pages scrolls. -->
+  <header class="bar" id="topbar">
+    <div class="barline">
+      <h1><span class="logo" aria-hidden="true"></span>Closet</h1>
+      <div class="tools">
+        <div class="free" id="free" role="img" hidden><span class="cell" aria-hidden="true"><i id="free-bar"></i></span><span id="free-text" aria-hidden="true"></span></div>
+        <button class="twinbtn" id="twinbtn" type="button" aria-label="Change your twin" hidden></button>
+      </div>
+    </div>
+    <div id="problem" class="notice" role="alert" hidden></div>
+  </header>
+
+  <main id="pages">
+    <!-- The fitting room: the mirror, the looks made so far beside it, then what to wear and where. -->
+    <section id="room" aria-label="Fitting room">
+      <div class="stage">
+        <div class="mirror" id="mirror">
+          <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
+          <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
+          <button class="forget" id="forget" type="button" aria-label="Forget this look" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
+        </div>
+        <div class="looks" id="looks" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i></span></div>
+      </div>
+      <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--w:52px;--h:11px;margin:24px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i><i class="g" style="--w:52px;--h:11px;margin:60px 0 12px"></i><i class="g" style="--w:104px;--h:104px;border-radius:16px"></i></span></div>
+    </section>
+
+    <!-- Choosing the twin: the pictures drawn so far, one of them yours. -->
+    <section id="twins" aria-label="Your twin" hidden>
+      <h2>Pick your twin</h2>
+      <div class="twins" id="twinlist"></div>
+      <div class="twinacts">
+        <button class="btn" id="twinmore" type="button">Another one</button>
+        <button class="btn primary" id="twindone" type="button">Done</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- The one action, always at the foot of the screen. -->
+<div class="dock" id="dock" hidden><button class="btn primary" id="wear" type="button" disabled>Wear it</button></div>
+
+<div id="osmosis-ver">@OSMOSIS_VERSION@</div>
+<script src="https://example.test/osmosis-badge.js"></script>
+<script src="https://example.test/osmosis-fit.js" defer></script>
+<script>
+  // iOS only applies :active (the pressed look) once some touch listener exists.
+  document.addEventListener('touchstart', function () {}, { passive: true });
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var csrf = null;
+  var data = null;           // the server's last answer
+  var sel = {};              // what is picked: { top, bottom, shoes, coat, place }, each an id or null
+  var view = 'room';         // 'room' or 'twins'
+  var busy = null;           // 'wear' while a look is being made, 'twin' while a twin is drawn
+  var busySince = 0, busyTimer = null;
+  var shown = null;          // the picture in the mirror
+  var sureUntil = 0, sureTimer = null;   // Forget asks once more for a moment
+  var SLOTS = [['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes'], ['coat', 'Coat']];
+  // A full day's free allowance, in looks: what the cell shows as full.
+  var FULL = 83;
+
+  try { sel = JSON.parse(localStorage.getItem('closet-pick') || '{}') || {}; } catch (e) { sel = {}; }
+  function keepPick() { try { localStorage.setItem('closet-pick', JSON.stringify(sel)); } catch (e) {} }
+
+  // What the page says when the server can't be asked. Signed out, the sign-in wall answers with a
+  // redirect to another site; followed, that fails like a lost connection, so it is caught unfollowed.
+  var SIGNED_OUT = 'Signed out. Sign in again to keep going.';
+  var UNREACHABLE = 'Can’t reach Closet right now. Check the connection and try again.';
+  var DOWN = 'Closet isn’t answering right now. Try again in a moment.';
+  // started: a request already on its way for the same thing (the one in <head>); a lost one is asked again.
+  function call(path, options, started) {
+    options.credentials = 'same-origin';
+    options.redirect = 'manual';
+    var go = function () { return fetch(path, options); };
+    return (started ? started.catch(go) : go())
+      .catch(function () { throw new Error(UNREACHABLE); })
+      .then(function (r) {
+        if (r.type === 'opaqueredirect' || r.status === 401) { throw new Error(SIGNED_OUT); }
+        // 502 is the picture service refusing; the server's own words say so.
+        if (r.status >= 500 && r.status !== 502) { throw new Error(DOWN); }
+        return r;
+      });
+  }
+
+  function csrfToken(force) {
+    if (csrf && !force) { return Promise.resolve(csrf); }
+    return call('/api/csrf', {})
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('That did not work (' + r.status + ').')); })
+      .then(function (token) { csrf = token; return token; });
+  }
+
+  // Sends one change and gives back the server's answer. A 403 is a token the server no longer
+  // knows (its session ended: a long pause or a new release), so fetch a fresh one and try once more.
+  function request(method, path, body, retry) {
+    return csrfToken(retry).then(function (token) {
+      var headers = {};
+      headers[token.headerName] = token.token;
+      var payload;
+      if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+      return call(path, { method: method, headers: headers, body: payload });
+    }).then(function (r) {
+      if (r.status === 403 && !retry) { return request(method, path, body, true); }
+      // Still refused with a fresh token: this sign-in may look but not change anything.
+      if (r.status === 403) { throw new Error('You can look at this closet but not change it.'); }
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (e) {
+          var err = new Error(e.message && e.message !== 'No message available' ? e.message : 'That did not work (' + r.status + ').');
+          err.status = r.status;
+          throw err;
+        });
+      }
+      return r.json();
+    });
+  }
+
+  function problem(text) {
+    var el = $('problem');
+    el.hidden = !text;
+    el.textContent = text || '';
+    // A home-screen app has no reload button: the way back to the sign-in page is right here.
+    if (text === SIGNED_OUT) {
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn signin';
+      again.textContent = 'Sign in';
+      again.addEventListener('click', function () { location.reload(); });
+      el.appendChild(again);
+    }
+    $('field').classList.toggle('fail', !!text);
+    if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
+  }
+
+  // Opening from the home screen draws the closet this phone was last shown, at once, instead of waiting for the
+  // server (the shared opening keeps it, osmosisSnap). Every answer from the server replaces what is kept.
+  var KEPT_FOR = 3 * 24 * 3600 * 1000;
+  var lastAnswer = null, drewKept = false;
+  function keep(text) { try { if (window.osmosisSnap) { window.osmosisSnap.keep('closet', text); } } catch (e) {} }
+  function forgetKept() { try { if (window.osmosisSnap) { window.osmosisSnap.forget(); } } catch (e) {} }
+  function take(answer, keepIt) {
+    // Which look was just made is news for this moment only, not part of what the closet holds.
+    var made = answer.made;
+    delete answer.made;
+    data = answer;
+    lastAnswer = JSON.stringify(answer);
+    if (keepIt) { keep(lastAnswer); }
+    return made;
+  }
+  function drawKept() {
+    var text = null;
+    try { text = window.osmosisSnap ? window.osmosisSnap.get('closet', KEPT_FOR) : null; } catch (e) {}
+    if (!text) { return; }
+    try {
+      take(JSON.parse(text));
+      render();
+      drewKept = true;
+      window.osmosisSnap.drawn();
+    } catch (e) { lastAnswer = null; data = null; }
+  }
+
+  // No connection, or Closet not answering: ask again by itself, after 1 s, then 2, 4… up to every 30 s, while the
+  // app is on screen, so the message goes away once things work again without a tap.
+  var retryIn = 0, retryTimer = null;
+  function retryLater() {
+    clearTimeout(retryTimer);
+    retryIn = Math.min(30000, retryIn ? retryIn * 2 : 1000);
+    retryTimer = setTimeout(function () {
+      if (document.visibilityState !== 'visible') { return; }   // coming back asks again anyway
+      load();
+    }, retryIn);
+  }
+
+  function load() {
+    var early = window.__boot;
+    window.__boot = null;
+    return call('/api/closet', { cache: 'no-store' }, early && typeof early.then === 'function' ? early : null)
+      .then(function (r) {
+        if (r.ok) { return r.text(); }
+        // Not allowed to look any more: what this phone kept goes too.
+        if (r.status === 403) { forgetKept(); }
+        return Promise.reject(new Error('Could not open the closet (' + r.status + ').'));
+      })
+      .then(function (text) {
+        var answer = JSON.parse(text);
+        retryIn = 0;
+        clearTimeout(retryTimer);
+        if (!busy) { problem(null); }
+        keep(text);
+        // Coming back to the app asks again; an unchanged answer keeps the page as drawn, so nothing flickers.
+        var waitOpening = drewKept;
+        drewKept = false;
+        if (JSON.stringify(answer) === lastAnswer) { return; }
+        var draw = function () { take(answer); render(); };
+        if (waitOpening && window.osmosisStartDone) { return window.osmosisStartDone.then(draw); }
+        draw();
+      })
+      .catch(function (e) {
+        if (e.message === SIGNED_OUT) { forgetKept(); }
+        problem(e.message);
+        if (e.message === UNREACHABLE || e.message === DOWN) { retryLater(); }
+      });
+  }
+
+  // ── Reading the answer ──
+  function chosenTwin() {
+    if (!data || data.twin.chosen == null) { return null; }
+    return data.twin.pictures.filter(function (t) { return t.id === data.twin.chosen; })[0] || null;
+  }
+  function garment(id) { return data.garments.filter(function (g) { return g.id === id; })[0] || null; }
+  function place(id) { return data.places.filter(function (p) { return p.id === id; })[0] || null; }
+  function same(a, b) { return (a == null ? null : a) === (b == null ? null : b); }
+  // The look already made for exactly what is picked, if there is one.
+  function madeLook() {
+    return data.looks.filter(function (l) {
+      return l.place === sel.place && same(l.top, sel.top) && same(l.bottom, sel.bottom) && same(l.shoes, sel.shoes) && same(l.coat, sel.coat);
+    })[0] || null;
+  }
+  function anythingPicked() { return SLOTS.some(function (s) { return sel[s[0]] != null; }); }
+  // Picks that no longer exist are dropped; with nothing picked yet, start from the newest look, or the first of each.
+  function settlePick() {
+    SLOTS.forEach(function (s) { if (sel[s[0]] != null && !garment(sel[s[0]])) { sel[s[0]] = null; } });
+    if (sel.place != null && !place(sel.place)) { sel.place = null; }
+    if (sel.place == null) {
+      var newest = data.looks[0];
+      if (newest && !anythingPicked()) {
+        sel = { place: newest.place, top: newest.top, bottom: newest.bottom, shoes: newest.shoes, coat: newest.coat };
+      } else {
+        sel.place = data.places.length ? data.places[0].id : null;
+        if (!anythingPicked()) {
+          ['top', 'bottom', 'shoes'].forEach(function (slot) {
+            var first = data.garments.filter(function (g) { return g.slot === slot; })[0];
+            sel[slot] = first ? first.id : null;
+          });
+        }
+      }
+    }
+  }
+  function clock(ms) {
+    var d = new Date(ms);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  // ── Drawing ──
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text != null) { e.textContent = text; }
+    return e;
+  }
+  function picture(file, alt) {
+    var img = new Image();
+    img.alt = alt || '';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.src = '/pictures/' + file;
+    return img;
+  }
+
+  // The mirror's picture: the new one goes under the old, which fades away, so the mirror is never empty in between.
+  function show(file) {
+    if (file === shown) { return; }
+    shown = file;
+    var mirror = $('mirror');
+    if (!file) { mirror.querySelectorAll('img').forEach(function (i) { i.remove(); }); return; }
+    var img = picture(file, 'Your twin in this look');
+    var put = function () {
+      if (shown !== file) { return; }
+      var olds = mirror.querySelectorAll('img');
+      mirror.insertBefore(img, mirror.firstChild);
+      olds.forEach(function (o) { o.className = 'old'; setTimeout(function () { o.remove(); }, 300); });
+    };
+    if (img.decode) { img.decode().then(put, put); } else { img.onload = put; img.onerror = put; }
+  }
+
+  var looksDrawn = null, pickDrawn = null, twinsDrawn = null;
+
+  function drawLooks() {
+    var key = JSON.stringify(data.looks.map(function (l) { return l.id; }));
+    var box = $('looks');
+    if (key !== looksDrawn) {
+      looksDrawn = key;
+      box.textContent = '';
+      data.looks.forEach(function (l) {
+        var b = el('button', 'look');
+        b.type = 'button';
+        b.dataset.id = l.id;
+        var names = SLOTS.map(function (s) { var g = l[s[0]] != null && garment(l[s[0]]); return g ? g.name : null; }).filter(Boolean);
+        var where = place(l.place);
+        b.setAttribute('aria-label', names.join(', ') + (where ? ', ' + where.name : ''));
+        b.appendChild(picture(l.file, ''));
+        box.appendChild(b);
+      });
+      // Until there are a few looks, empty frames say where they will go.
+      for (var i = data.looks.length; i < 3; i++) { var blank = el('span', 'look blank'); blank.setAttribute('aria-hidden', 'true'); box.appendChild(blank); }
+    }
+    var made = madeLook();
+    box.querySelectorAll('button.look').forEach(function (b) {
+      var on = !!made && +b.dataset.id === made.id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function drawPick() {
+    var key = JSON.stringify([data.garments, data.places.map(function (p) { return [p.id, p.name]; })]);
+    var box = $('pick');
+    if (key !== pickDrawn) {
+      pickDrawn = key;
+      // The rows keep how far each was scrolled sideways.
+      var scrolled = {};
+      box.querySelectorAll('.rail').forEach(function (r) { scrolled[r.dataset.slot] = r.scrollLeft; });
+      box.textContent = '';
+      SLOTS.forEach(function (s) {
+        var mine = data.garments.filter(function (g) { return g.slot === s[0]; });
+        if (!mine.length) { return; }
+        var row = el('div', 'row');
+        row.appendChild(el('h2', null, s[1]));
+        var rail = el('div', 'rail');
+        rail.dataset.slot = s[0];
+        mine.forEach(function (g) {
+          var b = el('button', 'piece');
+          b.type = 'button';
+          b.dataset.slot = s[0];
+          b.dataset.id = g.id;
+          var pic = el('span', 'pic');
+          if (g.card) { pic.appendChild(picture(g.card, '')); }
+          if (g.state === 'ordered') { pic.appendChild(el('span', 'tag ordered', 'Ordered')); }
+          if (g.state === 'wish') { pic.appendChild(el('span', 'tag', 'Wish')); }
+          b.appendChild(pic);
+          b.appendChild(el('span', 'name', g.name));
+          if (g.price && g.state !== 'owned') { b.appendChild(el('span', 'price', g.price)); }
+          rail.appendChild(b);
+        });
+        row.appendChild(rail);
+        box.appendChild(row);
+        if (scrolled[s[0]]) { rail.scrollLeft = scrolled[s[0]]; }
+      });
+      var row = el('div', 'row');
+      row.appendChild(el('h2', null, 'Place'));
+      var places = el('div', 'places');
+      data.places.forEach(function (p) {
+        var b = el('button', 'place', p.name);
+        b.type = 'button';
+        b.dataset.id = p.id;
+        places.appendChild(b);
+      });
+      row.appendChild(places);
+      box.appendChild(row);
+    }
+    box.querySelectorAll('.piece').forEach(function (b) {
+      var on = sel[b.dataset.slot] === +b.dataset.id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    box.querySelectorAll('.place').forEach(function (b) {
+      var on = sel.place === +b.dataset.id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function drawTwins() {
+    var key = JSON.stringify(data.twin);
+    var box = $('twinlist');
+    if (key !== twinsDrawn) {
+      twinsDrawn = key;
+      box.textContent = '';
+      data.twin.pictures.forEach(function (t, i) {
+        var b = el('button', 'twin' + (t.id === data.twin.chosen ? ' on' : ''));
+        b.type = 'button';
+        b.dataset.id = t.id;
+        b.setAttribute('aria-label', 'Twin ' + (i + 1));
+        b.setAttribute('aria-pressed', t.id === data.twin.chosen ? 'true' : 'false');
+        b.appendChild(picture(t.file, ''));
+        box.appendChild(b);
+      });
+    }
+    var more = $('twinmore');
+    more.textContent = busy === 'twin' ? 'Drawing…' : (data.twin.pictures.length ? 'Another one' : 'Draw a twin');
+    more.disabled = !!busy || data.free.looks < 1;
+    $('twindone').hidden = !chosenTwin();
+    $('twindone').disabled = !!busy;
+  }
+
+  function drawFree() {
+    var free = $('free'), looks = data.free.looks;
+    free.hidden = false;
+    free.classList.toggle('low', looks > 0 && looks <= 8);
+    free.classList.toggle('none', looks < 1);
+    $('free-bar').style.setProperty('--left', Math.max(0, Math.min(100, Math.round(looks / FULL * 100))) + '%');
+    $('free-text').textContent = looks > 0 ? looks + ' left' : 'Back ' + clock(data.free.resets);
+    free.setAttribute('aria-label', looks > 0 ? looks + ' free looks left today' : 'No free looks left today, back at ' + clock(data.free.resets));
+  }
+
+  function render() {
+    if (!data) { return; }
+    var twin = chosenTwin();
+    if (!twin) { view = 'twins'; }
+    settlePick();
+    drawFree();
+    var face = $('twinbtn');
+    face.hidden = !twin || view === 'twins';
+    if (twin) { face.style.backgroundImage = 'url(/pictures/' + twin.file + ')'; }
+
+    $('room').hidden = view !== 'room';
+    $('twins').hidden = view !== 'twins';
+    $('dock').hidden = view !== 'room';
+    if (view === 'twins') { drawTwins(); return; }
+
+    var made = madeLook(), where = place(sel.place);
+    // The look if it exists; otherwise the twin as it stands in that place, or in the studio.
+    show(made ? made.file : (where && where.file) || twin.file);
+    drawLooks();
+    drawPick();
+
+    $('zoom').hidden = !!busy;
+    $('veil').hidden = busy !== 'wear';
+    var forget = $('forget'), sure = Date.now() < sureUntil;
+    forget.hidden = !made || !!busy;
+    forget.classList.toggle('sure', sure);
+    $('forget-text').hidden = !sure;
+
+    var wear = $('wear');
+    wear.classList.toggle('worn', !busy && !!made);
+    if (busy === 'wear') { wear.textContent = 'Dressing…'; wear.disabled = true; }
+    else if (made) { wear.textContent = 'Wearing it'; wear.disabled = true; }
+    else if (!anythingPicked()) { wear.textContent = 'Pick something'; wear.disabled = true; }
+    else if (data.free.looks < 1) { wear.textContent = 'More at ' + clock(data.free.resets); wear.disabled = true; }
+    else { wear.textContent = 'Wear it'; wear.disabled = !!busy; }
+  }
+
+  // Moving between the room and the twins: the page fades, the bars stay.
+  function go(next) {
+    var change = function () { view = next; render(); $('pages').scrollTop = 0; };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.startViewTransition(change); }
+    else { change(); }
+  }
+
+  // ── Doing ──
+  function working(what) {
+    busy = what;
+    busySince = performance.now();
+    clearInterval(busyTimer);
+    if (what === 'wear') {
+      var tick = function () { $('veil-text').textContent = 'Dressing ' + Math.max(1, Math.round((performance.now() - busySince) / 1000)) + ' s'; };
+      tick();
+      busyTimer = setInterval(tick, 500);
+    }
+    render();
+  }
+  function rested() {
+    busy = null;
+    clearInterval(busyTimer);
+    render();
+  }
+
+  function wearIt() {
+    if (busy || !data || madeLook() || !anythingPicked()) { return; }
+    problem(null);
+    // The mirror is where the look appears: bring it back into view.
+    var pages = $('pages');
+    if (pages.scrollTo) { pages.scrollTo({ top: 0, behavior: 'smooth' }); } else { pages.scrollTop = 0; }
+    working('wear');
+    request('POST', '/api/looks', { place: sel.place, top: sel.top || null, bottom: sel.bottom || null, shoes: sel.shoes || null, coat: sel.coat || null })
+      .then(function (answer) { take(answer, true); })
+      .catch(function (e) {
+        problem(e.message);
+        // What is left may have changed (the day's free pictures ran out): ask.
+        if (e.status === 429) { load(); }
+      })
+      .then(rested);
+  }
+
+  function forgetLook() {
+    var made = madeLook();
+    if (busy || !made) { return; }
+    clearTimeout(sureTimer);
+    if (Date.now() >= sureUntil) {
+      // The first tap only asks; the question goes away by itself.
+      sureUntil = Date.now() + 3000;
+      sureTimer = setTimeout(function () { sureUntil = 0; render(); }, 3000);
+      render();
+      return;
+    }
+    sureUntil = 0;
+    request('DELETE', '/api/looks/' + made.id)
+      .then(function (answer) { problem(null); take(answer, true); render(); })
+      .catch(function (e) { problem(e.message); render(); });
+  }
+
+  function chooseTwin(id) {
+    if (busy) { return; }
+    if (id === data.twin.chosen) { go('room'); return; }
+    request('POST', '/api/twin/choose/' + id)
+      .then(function (answer) {
+        problem(null);
+        take(answer, true);
+        // Another twin has its own looks: start from its newest, or from the same pieces.
+        looksDrawn = null;
+        go('room');
+      })
+      .catch(function (e) { problem(e.message); });
+  }
+
+  function anotherTwin() {
+    if (busy) { return; }
+    problem(null);
+    working('twin');
+    request('POST', '/api/twin/pictures')
+      .then(function (answer) { take(answer, true); })
+      .catch(function (e) { problem(e.message); if (e.status === 429) { load(); } })
+      .then(rested);
+  }
+
+  // A look as large as the screen allows; a tap anywhere puts it back. On <html>: the body is clipped short on iOS.
+  function enlarge() {
+    if (!shown || busy) { return; }
+    var layer = el('button', 'viewer');
+    layer.type = 'button';
+    layer.setAttribute('aria-label', 'Close');
+    layer.appendChild(picture(shown, 'Your twin in this look'));
+    layer.addEventListener('click', function () { layer.remove(); $('zoom').focus({ preventScroll: true }); });
+    document.documentElement.appendChild(layer);
+    layer.focus({ preventScroll: true });
+  }
+
+  $('wear').addEventListener('click', wearIt);
+  $('forget').addEventListener('click', forgetLook);
+  $('zoom').addEventListener('click', enlarge);
+  $('twinbtn').addEventListener('click', function () { if (!busy) { go('twins'); } });
+  $('twindone').addEventListener('click', function () { if (chosenTwin()) { go('room'); } });
+  $('twinmore').addEventListener('click', anotherTwin);
+  $('twinlist').addEventListener('click', function (e) {
+    var b = e.target.closest('.twin');
+    if (b) { chooseTwin(+b.dataset.id); }
+  });
+  $('looks').addEventListener('click', function (e) {
+    var b = e.target.closest('button.look');
+    if (!b || busy) { return; }
+    var l = data.looks.filter(function (x) { return x.id === +b.dataset.id; })[0];
+    if (!l) { return; }
+    // Opening a look picks what it is made of, so the rows below say what you are looking at.
+    sel = { place: l.place, top: l.top, bottom: l.bottom, shoes: l.shoes, coat: l.coat };
+    sureUntil = 0;
+    keepPick();
+    render();
+  });
+  $('pick').addEventListener('click', function (e) {
+    if (busy) { return; }
+    var piece = e.target.closest('.piece'), spot = e.target.closest('.place');
+    if (piece) {
+      var slot = piece.dataset.slot, id = +piece.dataset.id;
+      // A second tap takes the piece off again.
+      sel[slot] = sel[slot] === id ? null : id;
+    } else if (spot) {
+      sel.place = +spot.dataset.id;
+    } else { return; }
+    sureUntil = 0;
+    keepPick();
+    render();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { var v = document.querySelector('.viewer'); if (v) { v.click(); } }
+  });
+  // Coming back to the app: what is left today, and anything made elsewhere, may have changed.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !busy) { load(); }
+  });
+
+  drawKept();
+  load();
+})();
+</script>
+</body>
+</html>

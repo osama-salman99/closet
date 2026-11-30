@@ -1,0 +1,413 @@
+/* ── Atmosphere ─────────────────────────────────────────────────────────────
+   The same room as example.test, the sign-in page and the other services: Manrope,
+   a field of drifting light, and glass floating on it. The light is this service's
+   own: Closet's denim indigo, with cooler and warmer lights beside it so the field
+   reads as light rather than a flat wash. It follows the phone: night when the system
+   is dark, a pale morning when it is light, with the same glass and the same light. */
+:root {
+    color-scheme: light dark;
+    --night: #0C1016;
+    --text: #EEF0F6;
+    --soft: #9CA1B2;
+    --gold: var(--brand);   /* Closet's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
+    --amber: #C58AB6;  /* a warm rose beside the indigo */
+    --sun: #DDE3FF;    /* pale daylight */
+    --flame: #5B4FD0;  /* a deeper violet */
+    --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
+    --glass: rgba(255, 255, 255, .045);
+    --glass-edge: rgba(255, 255, 255, .10);
+    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
+    --lift: 255, 255, 255;
+    --glass-hi: rgba(255, 255, 255, .065);
+    --menu-solid: rgb(20, 23, 34);
+    --shadow: rgba(0, 0, 0, .45);
+    --field-opacity: .42;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --night: #EEF1F8;
+        --text: #171A26;
+        --soft: #5D6274;
+        --glass: rgba(255, 255, 255, .58);
+        --glass-edge: rgba(30, 36, 96, .10);
+        --lift: 30, 36, 96;
+        --glass-hi: rgba(255, 255, 255, .78);
+        --menu-solid: #FFFFFF;
+        --shadow: rgba(30, 36, 96, .18);
+        --field-opacity: .30;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: var(--night);
+    color: var(--text);
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+    /* clip, not just hidden: a hidden box can still be scrolled by script. */
+    overflow: clip;
+    -webkit-tap-highlight-color: transparent;
+}
+/* A class that sets display would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
+
+.field {
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--gold)  46%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--flame) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--amber) 34%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--sun)   22%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--gold)  40%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--flame) 38%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--amber) 34%, transparent) 0%, transparent 70%);
+    filter: blur(46px) saturate(125%);
+    opacity: var(--field-opacity);
+    will-change: transform;
+    animation: drift 48s ease-in-out infinite alternate;
+}
+/* When something goes wrong the whole room says so before you read the line. */
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; opacity: .5; }
+@keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
+}
+
+.wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+    /* The window itself never scrolls: the bar stays put and only the room under it moves. */
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+/* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
+   anything fixed or sized to the window there. 100vh is the real height there, so the body, the glow
+   and the page take that instead (as Cart, Care and Transport do), and the badge is lowered by the
+   same difference. */
+@media (display-mode: standalone) {
+    html { overflow: hidden; }
+    .field { position: absolute; }
+    .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
+    html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
+}
+#pages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    /* Full window width, so a swipe anywhere scrolls. */
+    margin: 0 calc(50% - 50vw);
+    padding: 14px calc(50vw - 50%) calc(112px + env(safe-area-inset-bottom));
+    /* The room fades out under the bar instead of being cut off at a hard line. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
+    mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+#pages::-webkit-scrollbar { display: none; }
+
+h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0;
+    display: flex; align-items: center; gap: .3em; }
+/* The logo's shape is the app's own favicon, used as a stencil, so a redrawn favicon redraws the header too.
+   The favicon leaves 1/8 of its box as margin, hence the slightly larger box. */
+h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8em * -4 / 56); flex: none;
+    background: var(--gold-ink); -webkit-mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; }
+
+/* ── The bar ── the name, what is left today, and the twin. It sits above the page: only the room scrolls. */
+.bar {
+    flex: none;
+    position: relative;
+    z-index: 20;
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) 0 2px;
+}
+/* As an iPhone home-screen app, iOS lays its own frosted blur over the top ~98pt of the screen, whatever
+   the page draws there. Nothing on the page turns it off, so there the bar starts 1.75rem lower and the
+   blur only covers plain background. Portrait only: landscape has no status bar to clear. */
+@media (display-mode: standalone) and (orientation: portrait) {
+    .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
+}
+html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
+.barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
+.tools { display: flex; align-items: center; gap: 12px; }
+
+/* What is left of today's free pictures: a cell that empties like a battery, and the number of looks. */
+.free { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--soft); font-variant-numeric: tabular-nums; }
+.free .cell { width: 34px; height: 14px; border-radius: 5px; border: 1.5px solid rgba(var(--lift), .34); padding: 1.5px; display: block; }
+.free .cell i { display: block; height: 100%; width: var(--left, 100%); min-width: 2px; border-radius: 2.5px; background: var(--gold-ink); transition: width 400ms ease; }
+.free.low .cell i { background: var(--ember); }
+.free.none { color: color-mix(in srgb, var(--ember) 65%, var(--text)); }
+
+/* The twin's face: tap it to change twin. */
+.twinbtn { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(var(--lift), .22); padding: 0; cursor: pointer; flex: none;
+    background: rgba(var(--lift), .06) center 9% / 420% auto no-repeat; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), border-color 200ms ease; }
+.twinbtn:active { transform: scale(.94); transition-duration: 90ms; }
+.twinbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin: 20px 0 10px;
+}
+h2::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+}
+
+/* ── buttons ── glass, except the one you are most likely to want. */
+.btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    min-height: 46px;
+    padding: 9px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+}
+.btn:active { transform: scale(.985); transition-duration: 90ms; }
+.btn.primary {
+    background: var(--gold);
+    border-color: color-mix(in srgb, var(--gold) 70%, #ffffff);
+    color: #0D1030;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+
+/* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
+.notice {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
+    border-left: 3px solid var(--ember);
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    color: color-mix(in srgb, var(--ember) 65%, var(--text));
+    font-size: 14px;
+}
+.notice:not([hidden]) { animation: closet-fade 200ms ease-out; }
+/* Signed out: the message carries its own way back in. */
+.notice:has(.signin) { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+.notice .signin { margin-left: auto; flex: none; }
+@keyframes closet-fade { from { opacity: 0; } }
+
+/* ── The fitting room ── the mirror with the looks made so far beside it, then what to wear. */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; align-items: start; }
+.mirror {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+    background: var(--glass);
+    box-shadow: 0 18px 40px -18px var(--shadow);
+}
+.mirror > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The picture before fades out over the new one, so the mirror never blinks empty between two looks. */
+.mirror > img.old { animation: closet-out 260ms ease-out forwards; z-index: 1; }
+@keyframes closet-out { to { opacity: 0; } }
+.mirror > .zoom { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; cursor: zoom-in; }
+/* While a look is being made: the mirror dims, a light sweeps down it, and the seconds count up. */
+.veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 16px;
+    background: linear-gradient(to top, rgba(8, 10, 18, .72), rgba(8, 10, 18, .28) 46%, rgba(8, 10, 18, .18)); color: #F2F4FA; }
+.veil::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34%;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--brand) 34%, transparent), transparent);
+    animation: closet-sweep 2.2s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+@keyframes closet-sweep { from { transform: translateY(-40%); } to { transform: translateY(235%); } }
+.veil b { position: relative; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+/* Forget this look: a small round glass button in the mirror's corner; a second tap within a moment does it. */
+.forget { position: absolute; z-index: 4; top: 10px; right: 10px; min-width: 44px; height: 44px; border-radius: 22px; padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA; font: inherit; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+.forget svg { flex: none; }
+.forget.sure { background: var(--ember); border-color: transparent; color: #1E0802; }
+.forget:active { transform: scale(.96); }
+.forget:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* The looks made so far, newest on top; the strip scrolls on its own, as tall as the mirror. */
+.looks { display: flex; flex-direction: column; gap: 8px; align-self: stretch; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding: 2px; margin: -2px; }
+.looks::-webkit-scrollbar { display: none; }
+.look { flex: none; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; padding: 0; border: 1px solid var(--glass-edge);
+    background: var(--glass); cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), box-shadow 200ms ease, border-color 200ms ease; }
+.look img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.look.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.look:active { transform: scale(.96); transition-duration: 90ms; }
+.look:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.look.blank { cursor: default; border-style: dashed; border-color: rgba(var(--lift), .14); background: none; }
+
+/* What to wear: one row a slot, each scrolling sideways on its own. */
+/* A row runs from one screen edge to the other, so its pieces scroll off under the edge; its own gutter keeps the
+   first piece and the label in line with everything else. */
+.row { --gutter-left: calc(16px + env(safe-area-inset-left)); --gutter-right: calc(16px + env(safe-area-inset-right)); margin: 0 calc(-1 * var(--gutter-right)) 0 calc(-1 * var(--gutter-left)); }
+.row h2 { margin-left: var(--gutter-left); margin-right: var(--gutter-right); }
+/* flex-start: a button stretched taller than its content would centre it, and the pictures would stand at different heights. */
+.rail { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    padding: 3px var(--gutter-right) 4px var(--gutter-left); scroll-padding-left: var(--gutter-left); scroll-padding-right: var(--gutter-right); }
+.rail::-webkit-scrollbar { display: none; }
+.piece { flex: none; width: 104px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.piece .pic { position: relative; display: block; aspect-ratio: 1; border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-edge); background: #fff;
+    transition: transform 200ms cubic-bezier(.2, .8, .3, 1), box-shadow 200ms ease, border-color 200ms ease; }
+.piece .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.piece.on .pic { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px color-mix(in srgb, var(--gold) 40%, transparent); }
+.piece:active .pic { transform: scale(.96); transition-duration: 90ms; }
+.piece:focus-visible { outline: none; }
+.piece:focus-visible .pic { outline: 2px solid var(--gold); outline-offset: 2px; }
+.piece .name { display: block; margin-top: 7px; font-size: 13px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.piece .price { display: block; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* Not in the wardrobe yet: on its way, or only wished for. */
+.piece .tag { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .02em;
+    background: rgba(12, 16, 22, .78); color: #F2F4FA; }
+.piece .tag.ordered { background: var(--brand-deep); color: #E3E8FF; }
+
+/* Where to stand: three places, one lit. */
+.places { display: flex; gap: 8px; margin-left: var(--gutter-left); margin-right: var(--gutter-right); }
+.place { flex: 1; min-height: 46px; padding: 8px 10px; border-radius: 14px; border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .06);
+    color: var(--text); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, color 200ms ease; }
+.place.on { background: color-mix(in srgb, var(--gold) 22%, transparent); border-color: var(--gold); font-weight: 800; }
+.place:active { background: rgba(var(--lift), .10); transition-duration: 60ms; }
+.place:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── The one action, always in reach at the foot of the screen ── */
+.dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    padding: 16px calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+/* The page thins out behind it, with no line and no blur. */
+.dock::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--night) 82%, transparent); }
+.dock .btn { pointer-events: auto; width: 100%; max-width: 440px; min-height: 52px; font-size: 17px; border-radius: 16px; }
+/* Already made: the button says so and rests. */
+.dock .btn.worn { background: color-mix(in srgb, rgb(var(--lift)) 8%, var(--night)); border-color: rgba(var(--lift), .13); color: var(--soft); opacity: 1; font-weight: 700; }
+
+/* ── Choosing the twin ── */
+.twins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.twin { position: relative; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; padding: 0; border: 1px solid var(--glass-edge); background: var(--glass);
+    cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), box-shadow 200ms ease, border-color 200ms ease; }
+.twin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.twin.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px color-mix(in srgb, var(--gold) 40%, transparent); }
+.twin:active { transform: scale(.97); transition-duration: 90ms; }
+.twin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.twinacts { display: flex; gap: 10px; margin-top: 16px; }
+.twinacts .btn { flex: 1; }
+
+/* ── A look, as large as the screen allows; a tap anywhere puts it back ── */
+.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(6, 8, 14, .94); cursor: zoom-out;
+    animation: closet-fade 200ms ease-out; }
+.viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
+@media (display-mode: standalone) { .viewer { position: absolute; height: 100vh; } }
+
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
+    .btn.primary:not(:disabled):hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
+    .place:not(.on):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
+    .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover, .twin:not(.on):hover { border-color: rgba(var(--lift), .34); }
+    .twinbtn:hover { border-color: var(--gold); }
+}
+
+/* ── The bars and the version tag stay still while the room changes ── */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+#pages { view-transition-name: tx-page; }
+#topbar { view-transition-name: tx-bar; }
+#dock { view-transition-name: tx-dock; }
+#osmosis-ver { view-transition-name: tx-badge; }
+::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
+::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
+::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-page) { animation: none; }
+::view-transition-old(tx-page) { animation: closet-out 160ms ease-in forwards; }
+::view-transition-new(tx-page) { animation: closet-fade 200ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .field, .veil::before { animation: none; }
+    .btn, .btn.primary:hover, .btn:active, .piece .pic, .look, .twin, .twinbtn { transition: none; transform: none; }
+}
+
+/* ── Faint shapes where the room will appear, until the first answer, with a soft shine sweeping across ──
+   The same block as every other osmosis app. */
+.ghost { display: contents; pointer-events: none; }
+i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 7px;
+    background: color-mix(in srgb, currentColor 9%, transparent); }
+i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 300%;
+    background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, currentColor 9%, transparent) 50%, transparent 70%);
+    animation: ghost 1.6s linear infinite; }
+@keyframes ghost { to { transform: translateX(66.667%); } }
+@media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* ── Tablets and computers: the room uses the width instead of one phone column in the middle ──
+   By width only, never by how the screen is turned. Under 720px nothing here applies. */
+@media (min-width: 720px) {
+    .wrap { max-width: 1040px; }
+    #room { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px; align-items: start; }
+    #room .stage { position: sticky; top: 0; }
+    .row { --gutter-left: 0px; --gutter-right: 0px; }
+    .row:first-child h2 { margin-top: 0; }
+    .rail { flex-wrap: wrap; overflow: visible; padding: 3px; margin: -3px; }
+    .piece { width: 118px; }
+    .twins { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .twinacts { max-width: 440px; }
+    .dock .btn { max-width: 360px; }
+}
+@media (min-width: 1120px) {
+    .wrap { max-width: 1360px; }
+    .stage { gap: 14px; }
+    #room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+    .piece { width: 136px; }
+}
+/* A short, wide window: the mirror never grows taller than the room it has, and stays beside its looks. */
+@media (min-width: 720px) {
+    .mirror { width: 100%; max-width: calc(min(100vh / var(--z) - 230px, 760px) * 3 / 4); justify-self: end; }
+}
+
+/* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
+   them is divided by the zoom, or the page would run off the bottom and the sides. */
+html { --z: 1; }
+@media (min-width: 1800px) and (min-height: 1000px) {
+    body, .wrap { height: calc(100vh / var(--z)); }
+    #pages { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
+}
+/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+@media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
+@media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
+@media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
+@media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
+@media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
