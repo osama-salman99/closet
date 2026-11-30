@@ -379,6 +379,9 @@ h2::before {
 .shot:has(img) { border-style: solid; border-color: var(--glass-edge); background: #fff; }
 .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shot.still { cursor: default; }
+/* Reading a shop's page: a small turning ring where the photo will appear. */
+.shot .reading { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: closet-ring 800ms linear infinite; }
+@keyframes closet-ring { to { transform: rotate(360deg); } }
 button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .shot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .form { display: flex; flex-direction: column; gap: 14px; }
@@ -425,7 +428,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 ::view-transition-new(tx-page) { animation: closet-fade 200ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-    .field, .veil::before { animation: none; }
+    .field, .veil::before, .shot .reading { animation: none; }
     .btn, .btn.primary:hover, .btn:active, .piece .pic, .look { transition: none; transform: none; }
 }
 

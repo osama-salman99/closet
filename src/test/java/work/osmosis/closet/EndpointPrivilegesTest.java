@@ -74,7 +74,7 @@ class EndpointPrivilegesTest {
 
     @Test
     void everyHandlerSaysWhoMayUseIt() throws Exception {
-        assertThat(handlers()).hasSizeGreaterThanOrEqualTo(10);
+        assertThat(handlers()).hasSizeGreaterThanOrEqualTo(11);
     }
 
     @Test
@@ -88,6 +88,7 @@ class EndpointPrivilegesTest {
                 Map.entry("POST /api/looks/{id}/spin", "closet:edit"),
                 Map.entry("GET /pictures/{name:[0-9a-f-]{36}\\.mp4}", "closet:view"),
                 Map.entry("POST /api/garments", "closet:edit"),
+                Map.entry("POST /api/link", "closet:edit"),
                 Map.entry("PATCH /api/garments/{id}", "closet:edit"),
                 Map.entry("DELETE /api/garments/{id}", "closet:edit")));
     }

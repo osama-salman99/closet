@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import work.osmosis.closet.Pictures;
+import work.osmosis.closet.ShopLink;
 import work.osmosis.closet.Spins;
 import work.osmosis.closet.Studio;
 import work.osmosis.closet.ai.Allowance;
@@ -47,10 +48,12 @@ public class ApiController {
     private final GarmentRepository garments;
     private final LookRepository looks;
     private final Spins spins;
+    private final ShopLink shopLink;
 
     public ApiController(Studio studio, Pictures pictures, Allowance allowance, TwinPictureRepository twins,
-            PlaceRepository places, GarmentRepository garments, LookRepository looks, Spins spins) {
+            PlaceRepository places, GarmentRepository garments, LookRepository looks, Spins spins, ShopLink shopLink) {
         this.spins = spins;
+        this.shopLink = shopLink;
         this.studio = studio;
         this.pictures = pictures;
         this.allowance = allowance;
@@ -104,14 +107,41 @@ public class ApiController {
     @PostMapping(path = "/api/garments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> addGarment(@RequestParam("photo") MultipartFile photo, @RequestParam String slot,
             @RequestParam String name, @RequestParam String state, @RequestParam(required = false) String price,
-            @RequestParam(required = false) String url) throws java.io.IOException {
+            @RequestParam(required = false) String url, @RequestParam(required = false) String shop) throws java.io.IOException {
         if (!Garment.SLOTS.contains(slot)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Say where it is worn.");
         }
-        Garment g = studio.addGarment(slot, name(name), oneOfStates(state), price(price), link(url), photo.getBytes());
+        Garment g = studio.addGarment(slot, name(name), oneOfStates(state), price(price), link(url), shop(shop), photo.getBytes());
         Map<String, Object> out = state(null);
         out.put("added", g.getId());
         return out;
+    }
+
+    public record Link(String url) {
+    }
+
+    /** What a shop's page says about a piece (name, price, shop, photo), to fill in the add sheet. Nothing is kept. */
+    @PostMapping("/api/link")
+    public Map<String, Object> readLink(@RequestBody Link body) {
+        String url = link(body == null ? null : body.url());
+        if (url == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paste the link to the piece in the shop.");
+        }
+        ShopLink.Found found = shopLink.read(url);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("name", found.name());
+        out.put("price", found.price());
+        out.put("shop", found.shop());
+        out.put("photo", found.photo() == null ? null : "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(found.photo()));
+        return out;
+    }
+
+    private static String shop(String shop) {
+        if (shop == null || shop.isBlank()) {
+            return null;
+        }
+        String s = shop.strip();
+        return s.length() > 80 ? s.substring(0, 80).strip() : s;
     }
 
     /** Left out (null): unchanged. Price and link: empty clears them. */

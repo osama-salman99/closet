@@ -831,6 +831,9 @@
     body.appendChild(head);
 
     var form = el('div', 'form');
+    var link = field('Shop link', 'url', d.url, { maxlength: '1000', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
+    // Adding: the shop's link comes first, since pasting it fills in the rest.
+    if (mode === 'add') { link.querySelector('input').setAttribute('enterkeyhint', 'go'); form.appendChild(link); }
     var name = field('Name', 'name', d.name, { maxlength: '80', autocapitalize: 'sentences' });
     form.appendChild(name);
     var seg = el('div', 'seg');
@@ -845,9 +848,8 @@
     form.appendChild(seg);
     var two = el('div', 'two');
     var price = field('Price', 'price', d.price, { maxlength: '30', inputmode: 'decimal' });
-    var link = field('Shop link', 'url', d.url, { maxlength: '1000', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
-    two.appendChild(price); two.appendChild(link);
-    form.appendChild(two);
+    if (mode === 'add') { form.appendChild(price); }
+    else { two.appendChild(price); two.appendChild(link); form.appendChild(two); }
     var words = null, remove = null;
     if (mode === 'edit') {
       // What the picture maker is told this piece is: its colour first. Reworded here when a look gets it wrong.
@@ -867,7 +869,10 @@
     function drawShot() {
       if (mode !== 'add') { return; }
       shot.textContent = '';
-      if (d.preview) {
+      if (me.reading) {
+        shot.innerHTML = '<span class="reading" aria-hidden="true"></span><span>Reading</span>';
+        shot.setAttribute('aria-label', 'Reading the shop page');
+      } else if (d.preview) {
         var img = new Image();
         img.alt = 'The photo you picked';
         img.src = d.preview;
@@ -896,6 +901,34 @@
     }
     function say(text) { note.hidden = !text; note.textContent = text || ''; if (text) { body.scrollTop = 0; } }
     function keepDraft() { d.name = val(name); d.price = val(price); d.url = val(link); }
+    // A shop's link: its page says the name, the price and the photo, so those fill in by themselves.
+    // What is already typed or picked stays; the piece is then a wish unless another state was tapped.
+    function readLink() {
+      var url = val(link);
+      if (mode !== 'add' || me.busy || !/^https?:\/\/[^\s\/]+\.[^\s]+/i.test(url) || url === d.readUrl) { return; }
+      d.readUrl = url;
+      say(null);
+      me.reading = true;
+      drawShot();
+      request('POST', '/api/link', { url: url })
+        .then(function (got) {
+          if (sheet !== me || val(link) !== url) { return; }
+          if (got.name && !val(name)) { name.querySelector('input').value = got.name; }
+          if (got.price && !val(price)) { price.querySelector('input').value = got.price; }
+          d.shop = got.shop || null;
+          if (!d.stateTapped) { d.state = 'wish'; }
+          if (got.photo && !d.blob) {
+            var bytes = atob(got.photo.slice(got.photo.indexOf(',') + 1)), raw = new Uint8Array(bytes.length);
+            for (var i = 0; i < bytes.length; i++) { raw[i] = bytes.charCodeAt(i); }
+            d.blob = new Blob([raw], { type: 'image/jpeg' });
+            d.preview = URL.createObjectURL(d.blob);
+          }
+          if (!got.photo && !d.blob) { say('No photo on that page. Add one yourself.'); }
+          keepDraft();
+        })
+        .catch(function (e) { if (sheet === me) { d.readUrl = null; say(e.message); } })
+        .then(function () { if (sheet === me) { me.reading = false; drawShot(); draw(); } });
+    }
     function takeFile(file) {
       if (!file) { return; }
       say(null);
@@ -926,6 +959,7 @@
         fd.append('state', d.state);
         fd.append('price', priced(d.price));
         fd.append('url', d.url);
+        if (d.shop) { fd.append('shop', d.shop); }
         try { localStorage.setItem('closet-state', d.state); } catch (e) {}
         adding[slot] = true;
         // The piece is on its way: the sheet goes, and the row says so until its card is drawn.
@@ -992,12 +1026,24 @@
       var b = e.target.closest('button');
       if (!b || me.busy) { return; }
       d.state = b.dataset.state;
+      d.stateTapped = true;
       draw();
     });
-    form.addEventListener('input', function () { if (mode === 'add') { keepDraft(); } draw(); });
+    form.addEventListener('input', function (e) {
+      if (mode === 'add') {
+        keepDraft();
+        // A pasted link is read straight away; a typed one once the typing pauses.
+        if (e.target === link.querySelector('input')) { clearTimeout(me.linkTimer); me.linkTimer = setTimeout(readLink, e.inputType === 'insertFromPaste' ? 0 : 700); }
+      }
+      draw();
+    });
     // Done on the keyboard puts the keyboard away; the sheet's own button sends.
     form.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+      if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        e.target.blur();
+        if (e.target === link.querySelector('input')) { clearTimeout(me.linkTimer); readLink(); }
+      }
     });
     panel.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.stopPropagation(); if (mode === 'add') { keepDraft(); } closeSheet(); }

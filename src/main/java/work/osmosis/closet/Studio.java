@@ -127,7 +127,7 @@ public class Studio {
      * garment from; its card is the same garment redrawn as a tidy product picture. With no free pictures left
      * today, or the picture service down, the photo itself becomes the card, so a piece can always be added.
      */
-    public Garment addGarment(String slot, String name, String state, String price, String url, byte[] photo) {
+    public Garment addGarment(String slot, String name, String state, String price, String url, String shop, byte[] photo) {
         BufferedImage image;
         try {
             image = ImageIO.read(new ByteArrayInputStream(photo));
@@ -142,7 +142,7 @@ public class Studio {
         // "Navy wool coat" already says its colour; "Wool coat" becomes "navy blue wool coat".
         String words = plain.contains(colour.substring(colour.lastIndexOf(' ') + 1)) ? plain : colour + " " + plain;
         Garment g = new Garment(slot, name.strip(), state, words);
-        g.setShop(null);
+        g.setShop(shop);
         g.setPrice(price);
         g.setUrl(url);
         making.lock();

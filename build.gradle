@@ -31,6 +31,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.jsoup:jsoup:1.24.1'
 
     // The VPS's PostgreSQL, so two copies can share the lists while a deploy hands over between them.
     runtimeOnly 'org.postgresql:postgresql'
