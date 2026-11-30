@@ -118,6 +118,7 @@
   var sureUntil = 0, sureTimer = null;   // Forget asks once more for a moment
   var spinSureUntil = 0, spinSureTimer = null;   // so does Spin, with its price
   var playing = null;        // the look whose clip is turning in the mirror
+  var held = null;           // the look whose twin was turned by hand and is held still at that angle
   var wanted = {};           // looks whose clip was asked for here: it plays once it arrives
   var turnSince = {};        // when each clip being made was first seen, for the seconds on the mirror
   var turnTimer = null, askTimer = null;
@@ -357,14 +358,79 @@
   function turn(look) {
     var mirror = $('mirror'), now = mirror.querySelector('video.clip');
     var want = look && look.spin && playing === look.id ? look.spin : null;
-    if (now && now.dataset.file === want) { return; }
+    var still = !!look && held === look.id;
+    if (now && now.dataset.file === want) { if (still) { now.pause(); } else if (now.paused) { roll(now); } return; }
     if (now) { now.remove(); }
     if (!want) { return; }
     var v = clipOf(want, look.file);
     v.dataset.file = want;
     mirror.appendChild(v);
+    // Held by hand: started and stopped at once, which makes iOS load the clip so the finger can turn it.
+    roll(v);
+    if (still) { v.pause(); }
+  }
+  function roll(v) {
     var play = v.play();
     if (play && play.catch) { play.catch(function () {}); }
+  }
+
+  // ── Turning by hand ── a sideways drag over a look with a clip turns the twin with the finger, and the twin stays
+  // at the angle where the finger lets go. A drag of one and a half widths of the picture is one full circle.
+  var TURN_PER_WIDTH = 2 / 3;
+  // Where the twin should face, as a share of the full circle (0 to 1): the clip may not know its length yet.
+  function aimOf(v) { return v.duration && isFinite(v.duration) && v.closetWant != null ? v.closetWant * v.duration : null; }
+  function seekTo(v, share) {
+    v.closetWant = share;
+    var t = aimOf(v);
+    if (t != null && !v.seeking) { v.currentTime = t; }
+  }
+  function steer(v) {
+    if (v.closetSteer) { return; }
+    v.closetSteer = true;
+    // One seek at a time: the next goes where the finger is by then, so a fast drag never queues up behind.
+    var follow = function () {
+      var t = aimOf(v);
+      if (t != null && !v.seeking && Math.abs(v.currentTime - t) > 0.03) { v.currentTime = t; }
+    };
+    v.addEventListener('seeked', follow);
+    v.addEventListener('loadedmetadata', follow);
+  }
+  function turnByHand(area, start) {
+    var drag = null, swallow = false;
+    area.addEventListener('pointerdown', function (e) {
+      if (e.button) { return; }
+      drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: null, share: 0 };
+    });
+    area.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) { return; }
+      var dx = e.clientX - drag.x;
+      if (!drag.v) {
+        if (Math.abs(dx) < 10) { return; }
+        // Mostly up or down: that is the page scrolling, not a turn.
+        if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }
+        var v = start();
+        if (!v) { drag = null; return; }
+        steer(v);
+        v.pause();
+        drag.v = v;
+        drag.share = v.duration && isFinite(v.duration) ? (v.currentTime || 0) / v.duration : 0;
+        drag.x = e.clientX;
+        dx = 0;
+        try { area.setPointerCapture(e.pointerId); } catch (err) { /* the drag still works without it */ }
+      }
+      var share = drag.share - dx / Math.max(1, area.clientWidth) * TURN_PER_WIDTH;
+      // Past a full circle it carries on round; the clip's last frame faces the camera like its first.
+      seekTo(drag.v, ((share % 1) + 1) % 1);
+    });
+    area.addEventListener('pointerup', function () {
+      if (drag && drag.v) { swallow = true; setTimeout(function () { swallow = false; }, 400); }
+      drag = null;
+    });
+    area.addEventListener('pointercancel', function () { drag = null; });
+    // A drag is not a tap: the click that ends it does nothing.
+    area.addEventListener('click', function (e) {
+      if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
   }
 
   // Clips being made: the page asks again every few seconds until none is, and counts the seconds meanwhile.
@@ -532,6 +598,8 @@
 
     watchSpins();
     if (!made || playing !== made.id) { playing = null; }
+    if (!made || held !== made.id) { held = null; }
+    $('mirror').classList.toggle('turnable', !!made && !!made.spin && !busy);
     turn(made);
     var turning = !!made && !!made.turning;
     $('zoom').hidden = !!busy;
@@ -542,9 +610,10 @@
     var spin = $('spin'), spinSure = Date.now() < spinSureUntil;
     spin.hidden = !made || !!busy || turning || (!made.spin && !spins.ready);
     if (made && made.spin) {
-      $('spin-text').textContent = playing === made.id ? 'Still' : 'Spin';
+      var rolling = playing === made.id && held !== made.id;
+      $('spin-text').textContent = rolling ? 'Still' : 'Spin';
       spin.disabled = false;
-      spin.setAttribute('aria-pressed', playing === made.id ? 'true' : 'false');
+      spin.setAttribute('aria-pressed', rolling ? 'true' : 'false');
     } else {
       $('spin-text').textContent = spins.left < 1 ? 'No spins left today' : spinSure ? 'Spin for ' + spins.price : 'Spin';
       spin.disabled = spins.left < 1;
@@ -622,8 +691,10 @@
     var made = madeLook();
     if (busy || !made || made.turning) { return; }
     if (made.spin) {
-      // Made already: the tap plays it in the mirror, and the next one brings the still picture back.
-      playing = playing === made.id ? null : made.id;
+      // Made already: the tap plays it in the mirror (or plays on from where the hand left it), and the next one
+      // brings the still picture back.
+      if (held === made.id) { held = null; playing = made.id; }
+      else { playing = playing === made.id ? null : made.id; }
       render();
       return;
     }
@@ -656,10 +727,16 @@
     var made = madeLook();
     if (made && made.spin && playing === made.id) {
       var clip = clipOf(made.spin, made.file);
-      clip.autoplay = true;
       layer.appendChild(clip);
-      var play = clip.play();
-      if (play && play.catch) { play.catch(function () {}); }
+      var small = $('mirror').querySelector('video.clip');
+      if (held === made.id && small) {
+        // Held by hand: the large one opens at the same angle, still.
+        var at = small.currentTime;
+        clip.addEventListener('loadedmetadata', function () { clip.currentTime = at; }, { once: true });
+        roll(clip);
+        clip.pause();
+      } else { clip.autoplay = true; roll(clip); }
+      turnByHand(layer, function () { return clip; });
     } else { layer.appendChild(picture(shown, 'Your twin in this look')); }
     layer.addEventListener('click', function () { layer.remove(); $('zoom').focus({ preventScroll: true }); });
     document.documentElement.appendChild(layer);
@@ -961,6 +1038,14 @@
   $('forget').addEventListener('click', forgetLook);
   $('spin').addEventListener('click', spinIt);
   $('zoom').addEventListener('click', enlarge);
+  turnByHand($('mirror'), function () {
+    var made = madeLook();
+    if (busy || !made || !made.spin || made.turning) { return null; }
+    held = made.id;
+    playing = made.id;
+    render();
+    return $('mirror').querySelector('video.clip');
+  });
   $('looks').addEventListener('click', function (e) {
     var b = e.target.closest('button.look');
     if (!b || busy) { return; }

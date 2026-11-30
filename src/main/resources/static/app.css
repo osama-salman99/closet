@@ -231,6 +231,9 @@ h2::before {
 .mirror > img.old { animation: closet-out 260ms ease-out forwards; z-index: 1; }
 @keyframes closet-out { to { opacity: 0; } }
 .mirror > .zoom { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; cursor: zoom-in; }
+/* A look with a clip turns under a sideways finger; up and down still scroll the page. */
+.mirror.turnable > .zoom { touch-action: pan-y; cursor: grab; }
+.mirror.turnable > .zoom:active { cursor: grabbing; }
 /* While a look is being made: the mirror dims, a light sweeps down it, and the seconds count up. */
 .veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 16px;
     background: linear-gradient(to top, rgba(8, 10, 18, .72), rgba(8, 10, 18, .28) 46%, rgba(8, 10, 18, .18)); color: #F2F4FA; }
@@ -393,6 +396,7 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(6, 8, 14, .94); cursor: zoom-out;
     animation: closet-fade 200ms ease-out; }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
+.viewer:has(video) { touch-action: none; }
 @media (display-mode: standalone) { .viewer { position: absolute; height: 100vh; } }
 
 @media (hover: hover) and (pointer: fine) {
