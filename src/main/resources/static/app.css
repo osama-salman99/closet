@@ -287,6 +287,8 @@ h2::before {
 .mirror > video.clip { position: absolute; top: 0; left: 12.5%; width: 75%; height: 100%; object-fit: cover; display: block; z-index: 1;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
     animation: closet-fade 200ms ease-out; }
+/* Waiting unseen, loaded ahead for the first drag or Spin. */
+.mirror > video.clip.idle { opacity: 0; animation: none; }
 /* In the strip, a look that has a clip carries the turning arrow. */
 .look { position: relative; }
 .look .turns { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;

@@ -371,19 +371,31 @@
     v.src = '/pictures/' + file;
     return v;
   }
+  // The mirror holds the clip of the look it shows from the moment the look appears, unseen until it plays or a finger
+  // turns it: the clip has then arrived already, and the first drag turns the twin at once.
   function turn(look) {
     var mirror = $('mirror'), now = mirror.querySelector('video.clip');
-    var want = look && look.spin && playing === look.id ? look.spin : null;
-    var still = !!look && held === look.id;
-    if (now && now.dataset.file === want) { if (still) { now.pause(); } else if (now.paused) { roll(now); } return; }
-    if (now) { now.remove(); }
-    if (!want) { return; }
-    var v = clipOf(want, look.file);
-    v.dataset.file = want;
-    mirror.appendChild(v);
-    // Held by hand: started and stopped at once, which makes iOS load the clip so the finger can turn it.
-    roll(v);
-    if (still) { v.pause(); }
+    var file = look && look.spin ? look.spin : null;
+    if (now && now.dataset.file !== file) { now.remove(); now = null; }
+    if (!file) { return; }
+    var on = playing === look.id, still = on && held === look.id;
+    if (!now) {
+      now = clipOf(file, look.file);
+      now.dataset.file = file;
+      now.classList.add('idle');
+      mirror.appendChild(now);
+      // Started and stopped at once, which makes iOS load the clip.
+      roll(now);
+      now.pause();
+    }
+    var was = !now.classList.contains('idle');
+    now.classList.toggle('idle', !on);
+    if (!on) {
+      // Back to the still picture: the clip waits at its start for the next time.
+      if (was) { now.pause(); now.closetWant = null; if (now.readyState > 0) { now.currentTime = 0; } }
+      return;
+    }
+    if (still) { now.pause(); } else if (now.paused) { roll(now); }
   }
   function roll(v) {
     // Playing on: the angle the finger asked for no longer holds, or every new round would jump back to it.
