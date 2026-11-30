@@ -925,6 +925,9 @@
         steer(clip);
         seekTo(clip, angleOf(small));
       } else { clip.autoplay = true; roll(clip); }
+      // A clear sheet over the clip takes the finger, as the mirror's does: an iPhone hands a touch that lands on a video
+      // itself to its own scrolling, and the drag stops after a few points.
+      layer.appendChild(el('span', 'glass'));
       turnByHand(layer, function () { return clip; });
     } else { layer.appendChild(picture(shown, 'Your twin in this look')); }
     layer.addEventListener('click', function () { layer.remove(); $('zoom').focus({ preventScroll: true }); });

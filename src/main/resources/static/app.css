@@ -524,6 +524,7 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
 .cstrip::-webkit-scrollbar { display: none; }
 .cstrip .look { width: 60px; }
 .viewer:has(video) { touch-action: none; }
+.viewer > .glass { position: absolute; inset: 0; touch-action: none; }
 @media (display-mode: standalone) { .viewer { position: absolute; height: 100vh; } }
 
 @media (hover: hover) and (pointer: fine) {
