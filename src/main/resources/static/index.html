@@ -371,14 +371,27 @@
     v.src = '/pictures/' + file;
     return v;
   }
-  // The mirror holds the clip of the look it shows from the moment the look appears, unseen until it plays or a finger
-  // turns it: the clip has then arrived already, and the first drag turns the twin at once.
+  // The mirror holds the clip of the look it shows, unseen until it plays or a finger turns it: the clip has then
+  // arrived already, and the first drag turns the twin at once. Not while the app is still opening, though: a clip is
+  // some megabytes, and fetching it then held the opening back and made the pictures wait behind it. It is fetched
+  // once the app has opened and its pictures are in; a tap or a drag before that fetches it at once.
+  var clipsMay = false;
+  function clipsWhenOpen() {
+    var opened = window.osmosisStartDone || Promise.resolve();
+    var loaded = new Promise(function (ok) {
+      if (document.readyState === 'complete') { ok(); } else { addEventListener('load', ok); setTimeout(ok, 4000); }
+    });
+    Promise.all([opened, loaded]).then(function () {
+      setTimeout(function () { clipsMay = true; if (data) { turn(madeLook()); } }, 50);
+    });
+  }
   function turn(look) {
     var mirror = $('mirror'), now = mirror.querySelector('video.clip');
     var file = look && look.spin ? look.spin : null;
     if (now && now.dataset.file !== file) { now.remove(); now = null; }
     if (!file) { return; }
     var on = playing === look.id, still = on && held === look.id;
+    if (!now && !on && !clipsMay) { return; }
     if (!now) {
       now = clipOf(file, look.file);
       now.dataset.file = file;
@@ -1440,6 +1453,7 @@
 
   drawKept();
   load();
+  clipsWhenOpen();
 })();
 </script>
 </body>
