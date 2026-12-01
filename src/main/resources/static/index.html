@@ -83,7 +83,7 @@
       <div class="stage">
         <div class="mirror" id="mirror">
           <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
-          <span class="cost ctl off" id="cost" role="img"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cost-text"></span></span>
+          <button class="cost ctl off" id="cost" type="button"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cost-text"></span></button>
           <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
           <button class="forget ctl off" id="forget" type="button" aria-label="Forget this look"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
           <button class="cmp ctl off" id="cmp" type="button" aria-label="Compare two looks"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
@@ -795,7 +795,8 @@
     var cost = toBuy();
     seen($('cost'), !!cost);
     // Going, it keeps its figure while it fades.
-    if (cost) { $('cost-text').textContent = cost; $('cost').setAttribute('aria-label', 'Still to buy: ' + cost); }
+    if (cost) { $('cost-text').textContent = cost; $('cost').setAttribute('aria-label', 'Still to buy: ' + cost + '. Show the pieces'); }
+    if (sheet && sheet.mode === 'buy') { sheet.draw(); }
 
     // Wear it: offered while what is picked has not been made yet. Made, the same corner holds Spin; while it is being
     // made the mirror itself counts the seconds.
@@ -1437,6 +1438,123 @@
     panel.focus({ preventScroll: true });
   }
 
+  // ── To buy: what this outfit still needs buying ── the pieces picked that are only wished for, each with its
+  // price, its shop and a way to say it has been ordered. It keeps the pieces it opened with, so one marked as
+  // ordered stays in its place (and can be unmarked) instead of the list jumping.
+  function openToBuy() {
+    if (!data || busy) { return; }
+    var ids = SLOTS.map(function (s) { return sel[s[0]]; }).filter(function (id) {
+      var g = id != null ? garment(id) : null;
+      return g && g.state === 'wish';
+    });
+    if (!ids.length) { return; }
+    closeSheet(true);
+    var scrim = el('div', 'scrim'), panel = el('div', 'sheet tobuy');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'sheet-title');
+    panel.tabIndex = -1;
+    var grip = el('div', 'grip');
+    var grab = el('div', 'grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grip.appendChild(grab);
+    var top = el('div', 'stop');
+    var gap = el('span', 'tb l');
+    gap.setAttribute('aria-hidden', 'true');
+    var title = el('h3', null, 'To buy');
+    title.id = 'sheet-title';
+    var done = el('button', 'tb r', 'Done');
+    done.type = 'button';
+    top.appendChild(gap); top.appendChild(title); top.appendChild(done);
+    grip.appendChild(top);
+    panel.appendChild(grip);
+    var body = el('div', 'body');
+    var note = el('div', 'notice');
+    note.setAttribute('role', 'alert');
+    note.hidden = true;
+    body.appendChild(note);
+    var list = el('div', 'buys');
+    body.appendChild(list);
+    var total = el('div', 'buytotal');
+    total.appendChild(el('span', null, 'Still to buy'));
+    var sum = el('b');
+    total.appendChild(sum);
+    body.appendChild(total);
+    panel.appendChild(body);
+
+    var me = { mode: 'buy', panel: panel, scrim: scrim, busy: null };
+    var rows = {};
+    ids.forEach(function (id) {
+      var g = garment(id);
+      var row = el('div', 'buy');
+      var pic = el('span', 'pic');
+      pic.setAttribute('aria-hidden', 'true');
+      if (g.card) { pic.appendChild(picture(g.card, '')); }
+      row.appendChild(pic);
+      var text = el('div', 'bt');
+      var name = el('b');
+      var meta = el('div', 'bm');
+      text.appendChild(name); text.appendChild(meta);
+      row.appendChild(text);
+      var got = el('button', 'place got');
+      got.type = 'button';
+      // A ring that takes a tick: it reads as something to tick off, not as a state already reached.
+      got.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path class="tick" d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ordered</span>';
+      got.addEventListener('click', function () { mark(id); });
+      row.appendChild(got);
+      list.appendChild(row);
+      rows[id] = { row: row, name: name, meta: meta, got: got, shown: null };
+    });
+    me.draw = function () {
+      ids.forEach(function (id) {
+        var g = garment(id), r = rows[id];
+        // Removed meanwhile: its row stays, greyed, so nothing jumps under the finger.
+        r.row.classList.toggle('gone', !g);
+        r.got.disabled = !g || !!me.busy;
+        if (!g) { return; }
+        var on = g.state !== 'wish';
+        r.got.classList.toggle('on', on);
+        r.got.setAttribute('aria-pressed', on ? 'true' : 'false');
+        r.got.setAttribute('aria-label', g.name + (on ? ': ordered. Tap to make it a wish again' : ': mark as ordered'));
+        var key = JSON.stringify([g.name, g.price, g.shop, g.url]);
+        if (r.shown === key) { return; }
+        r.shown = key;
+        r.name.textContent = g.name;
+        r.meta.textContent = '';
+        if (g.price) { r.meta.appendChild(el('span', 'bp', g.price)); }
+        var shop = shopLine(g);
+        if (shop) { r.meta.appendChild(shop); }
+      });
+      var left = toBuy();
+      sum.textContent = left || '';
+      total.classList.toggle('none', !left);
+    };
+    // Ordered, or a wish again: the piece's state changes, its card and the mirror's figure follow.
+    function mark(id) {
+      var g = garment(id);
+      if (me.busy || !g) { return; }
+      me.busy = id;
+      note.hidden = true;
+      me.draw();
+      request('PATCH', '/api/garments/' + id, { state: g.state === 'wish' ? 'ordered' : 'wish' })
+        .then(function (answer) { me.busy = null; problem(null); take(answer, true); render(); })
+        .catch(function (e) { me.busy = null; note.hidden = false; note.textContent = e.message; if (sheet === me) { me.draw(); } });
+    }
+    me.draw();
+    sheet = me;
+    done.addEventListener('click', function () { closeSheet(); });
+    scrim.addEventListener('click', function () { closeSheet(); });
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); } });
+    document.documentElement.appendChild(scrim);
+    document.documentElement.appendChild(panel);
+    requestAnimationFrame(function () { scrim.classList.add('on'); });
+    if (window.osmosisSheet) {
+      panel.classList.add('on');
+      osmosisSheet(panel, { body: body, grips: '.grip', close: function (ms) { closeSheet(false, ms); } }).open();
+    } else { requestAnimationFrame(function () { panel.classList.add('on'); }); }
+    panel.focus({ preventScroll: true });
+  }
+
   // A bare number is a price in euros.
   function priced(text) { return /^\d+([.,]\d{1,2})?$/.test(text || '') ? '€' + text : (text || ''); }
 
@@ -1462,6 +1580,7 @@
   $('zoom').addEventListener('click', enlarge);
   $('cmp').addEventListener('click', openCompare);
   $('free').addEventListener('click', openUsage);
+  $('cost').addEventListener('click', openToBuy);
   turnByHand($('mirror'), function () {
     var made = madeLook();
     if (busy || !made || !made.spin || made.turning) { return null; }
