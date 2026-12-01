@@ -402,8 +402,9 @@ a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; bord
    place) and the open tile's row, all in the thumb's half of the screen, so picking never scrolls the mirror away. */
 .tabs { display: none; }
 @media (max-width: 719.98px) {
-    /* The room ends above the home bar and clear of the version tag's corner. */
-    #pages { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    /* The room ends above the home bar and above the version tag's corner: a tap in the bottom-left 62pt square of the
+       screen belongs to the tag, so nothing of the room may reach into it. */
+    #pages { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
     #room { min-height: 100%; display: flex; flex-direction: column; }
     /* The mirror is as tall as the stage, or as wide as the looks beside it allow, whichever is smaller. */
     .stage { flex: 1 0 264px; min-height: 0; container-type: size; display: flex; align-items: center; gap: 10px; }
