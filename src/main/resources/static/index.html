@@ -690,9 +690,16 @@
     free.classList.toggle('none', looks < 1);
     $('free-bar').style.setProperty('--left', share(looks, data.free.perDay || FULL) + '%');
     $('free-text').textContent = looks > 0 ? looks + (looks === 1 ? ' outfit left' : ' outfits left') : 'More at ' + clock(data.free.resets);
-    free.setAttribute('aria-label', (looks > 0 ? looks + (looks === 1 ? ' free outfit left today' : ' free outfits left today') : 'No free outfits left today, more at ' + clock(data.free.resets)) + '. Show usage');
+    free.setAttribute('aria-label', (looks > 0 ? looks + (looks === 1 ? ' free outfit left today' : ' free outfits left today')
+      : (data.free.late ? 'Today\'s free outfits have not arrived yet, next try at ' : 'No free outfits left today, more at ') + clock(data.free.resets)) + '. Show usage');
     if (sheet && sheet.mode === 'usage') { sheet.draw(); }
+    // With none left the page asks again by itself when more are due, so the button comes back without a reload.
+    clearTimeout(freeTimer);
+    if (looks < 1) {
+      freeTimer = setTimeout(function () { if (!busy) { load(); } }, Math.min(Math.max(data.free.resets - Date.now(), 0) + 1500, 2147000000));
+    }
   }
+  var freeTimer = 0;
 
   function render() {
     if (!data) { return; }
@@ -1326,7 +1333,8 @@
       looks.fill.style.width = share(f.looks, per) + '%';
       looks.box.classList.toggle('low', f.looks > 0 && f.looks <= 8);
       looks.box.classList.toggle('none', f.looks < 1);
-      looks.foot.textContent = 'Back to ' + per + ' at ' + clock(f.resets);
+      // Cloudflare's new day can arrive late: then this is when the app next lets you try, not a promise.
+      looks.foot.textContent = f.late ? 'Refill is late, next try ' + clock(f.resets) : 'Back to ' + per + ' at ' + clock(f.resets);
       var c = data.spins || {}, cper = c.perDay || 6;
       clips.tag.textContent = (c.price || '') + ' each';
       clips.tag.hidden = !c.price;
@@ -1334,7 +1342,7 @@
       clips.of.textContent = 'of ' + cper + ' left';
       clips.fill.style.width = share(c.ready ? c.left : 0, cper) + '%';
       clips.box.classList.toggle('none', !c.ready || c.left < 1);
-      clips.foot.textContent = c.ready ? 'Back to ' + cper + ' at ' + clock(f.resets) : 'Not set up';
+      clips.foot.textContent = c.ready ? 'Back to ' + cper + ' at ' + clock(f.day || f.resets) : 'Not set up';
       made.v.textContent = c.month || 0;
       madeLabel.textContent = c.month === 1 ? 'video this month' : 'videos this month';
       spent.v.textContent = c.monthCost || '0';

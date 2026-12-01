@@ -15,7 +15,7 @@ public interface PictureMaker {
         return make(prompt, seed, images, WIDTH, HEIGHT);
     }
 
-    /** Today's free pictures are used up; more come at midnight UTC. */
+    /** Cloudflare says the free pictures are used up: today's are gone, or the new day's have not arrived yet. */
     class Spent extends RuntimeException {
         public Spent() {
             super("Cloudflare's free allowance for today is used up");

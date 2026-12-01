@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,7 @@ class ApiTest {
     @Autowired FakePictureMaker cloudflare;
     @Autowired TwinPictureRepository twins;
     @Autowired Pictures pictures;
+    @Autowired Allowance allowance;
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
@@ -59,6 +62,7 @@ class ApiTest {
         }
         starter.run(new DefaultApplicationArguments());
         cloudflare.reset();
+        allowance.clock(Clock.systemUTC());
     }
 
     private MockHttpServletRequestBuilder change(MockHttpServletRequestBuilder b, String body) {
@@ -232,6 +236,49 @@ class ApiTest {
         mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
                 .andExpect(status().isTooManyRequests());
         assertThat(cloudflare.asked).isEmpty();
+    }
+
+    @Test
+    void aRefusalBeforeAnyPictureTodayIsALateRefillNotALostDay() throws Exception {
+        String s = aTwin();
+        int whole = Allowance.PER_DAY / Allowance.PER_LOOK;
+        // A new day: nothing made yet, and Cloudflare still answers that yesterday's allowance is used up.
+        jdbc.update("DELETE FROM day_use");
+        cloudflare.reset();
+        cloudflare.refuse = new PictureMaker.Spent();
+        long asked = System.currentTimeMillis();
+        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
+                .andExpect(status().isTooManyRequests());
+        String waiting = state();
+        assertThat((int) JsonPath.read(waiting, "$.free.looks")).isZero();
+        assertThat((boolean) JsonPath.read(waiting, "$.free.late")).isTrue();
+        // The page is told when to try again: a quarter of an hour on, not tomorrow.
+        assertThat(((Number) JsonPath.read(waiting, "$.free.resets")).longValue())
+                .isBetween(asked + Duration.ofMinutes(14).toMillis(), asked + Duration.ofMinutes(16).toMillis());
+        // Until then Cloudflare is left alone.
+        cloudflare.reset();
+        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
+                .andExpect(status().isTooManyRequests());
+        assertThat(cloudflare.asked).isEmpty();
+
+        // After the wait the day is whole again; a second refusal waits twice as long.
+        allowance.clock(Clock.offset(Clock.systemUTC(), Duration.ofMinutes(16)));
+        assertThat((int) JsonPath.read(state(), "$.free.looks")).isEqualTo(whole);
+        assertThat((boolean) JsonPath.read(state(), "$.free.late")).isFalse();
+        cloudflare.refuse = new PictureMaker.Spent();
+        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
+                .andExpect(status().isTooManyRequests());
+        assertThat(((Number) JsonPath.read(state(), "$.free.resets")).longValue())
+                .isBetween(asked + Duration.ofMinutes(45).toMillis(), asked + Duration.ofMinutes(47).toMillis());
+
+        // Once Cloudflare has refilled, the look is made and nothing of the day was lost.
+        allowance.clock(Clock.offset(Clock.systemUTC(), Duration.ofMinutes(50)));
+        cloudflare.reset();
+        mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.looks", hasSize(1)));
+        String after = state();
+        assertThat((int) JsonPath.read(after, "$.free.looks")).isBetween(whole - 2, whole - 1);
+        assertThat((boolean) JsonPath.read(after, "$.free.late")).isFalse();
     }
 
     @Test

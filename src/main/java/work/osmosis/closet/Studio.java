@@ -256,7 +256,7 @@ public class Studio {
         List<int[]> sizes = sent.stream().map(Studio::size).toList();
         int cost = Allowance.cost(width, height, sizes);
         if (allowance.left() < cost) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Today's free pictures are used up.");
+            throw noneLeft();
         }
         try {
             byte[] made = maker.make(prompt, seed, sent, width, height);
@@ -264,10 +264,17 @@ public class Studio {
             return made;
         } catch (PictureMaker.Spent e) {
             allowance.spent();
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Today's free pictures are used up.");
+            throw noneLeft();
         } catch (PictureMaker.Down e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The picture could not be made. Try again in a moment.");
         }
+    }
+
+    /** Why no picture can be made right now, in words the page shows as they are. */
+    private ResponseStatusException noneLeft() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, allowance.late()
+                ? "Today's free pictures have not arrived yet. Try again in a little while."
+                : "Today's free pictures are used up.");
     }
 
     /** A picture's width and height, read from its header without unpacking it. */
