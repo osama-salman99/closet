@@ -114,7 +114,7 @@ body {
     scrollbar-width: none;
     /* Full window width, so a swipe anywhere scrolls. */
     margin: 0 calc(50% - 50vw);
-    padding: 14px calc(50vw - 50%) calc(112px + env(safe-area-inset-bottom));
+    padding: 14px calc(50vw - 50%) calc(56px + env(safe-area-inset-bottom));
     /* The room fades out under the bar instead of being cut off at a hard line. */
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
     mask-image: linear-gradient(to bottom, transparent, #000 14px);
@@ -284,6 +284,21 @@ h2::before {
 .spin:disabled { opacity: .7; cursor: default; }
 .spin:active { transform: scale(.96); }
 .spin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Wear it: the one lit button, in the corner where Spin stands once the look exists. With no free pictures left it
+   turns into dark glass saying when more come. */
+.wear { position: absolute; z-index: 4; right: 10px; bottom: 10px; height: 48px; border-radius: 24px; padding: 0 18px 0 14px;
+    border: 1px solid color-mix(in srgb, var(--gold) 70%, #ffffff); background: var(--gold); color: #0D1030; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+    display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .6), 0 0 22px color-mix(in srgb, var(--gold) 45%, transparent); }
+.wear svg { flex: none; }
+.wear:disabled { height: 44px; border-radius: 22px; padding: 0 14px; border-color: rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .62); color: #F2F4FA;
+    font-size: 14px; font-weight: 700; box-shadow: none; cursor: default; }
+.wear:disabled svg { display: none; }
+.wear:not(:disabled):active { transform: scale(.96); transition-duration: 90ms; }
+.wear:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* The mirror's buttons come and go softly instead of in one frame. */
+.ctl { transition: opacity 160ms ease, visibility 0s, transform 200ms cubic-bezier(.2, .8, .3, 1); }
+.ctl.off { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms ease, visibility 0s linear 140ms; }
 /* The clip is upright (9:16) and the mirror 3:4: it covers the middle three quarters, full height, and the picture
    under it, the same scene, shows at both sides; its edges fade into it. */
 .mirror > video.clip { position: absolute; top: 0; left: 12.5%; width: 75%; height: 100%; object-fit: cover; display: block; z-index: 1;
@@ -343,12 +358,12 @@ h2::before {
 /* The picked piece's way to change it, in the picture's corner; its touch area reaches 44pt. */
 .cell { position: relative; flex: none; }
 .more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
-    background: rgba(12, 16, 22, .78); color: #F2F4FA; cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1); }
+    background: rgba(12, 16, 22, .78); color: #F2F4FA; cursor: pointer; touch-action: manipulation;
+    transition: opacity 160ms ease, visibility 0s, transform 200ms cubic-bezier(.2, .8, .3, 1); }
 .more::after { content: ''; position: absolute; inset: -7px; }
 .more:active { transform: scale(.9); transition-duration: 90ms; }
-/* It grows out of the corner when its piece is picked, rather than popping in. */
-.more:not([hidden]) { animation: closet-pop 160ms ease-out; }
-@keyframes closet-pop { from { opacity: 0; transform: scale(.9); } }
+/* It grows out of the corner when its piece is picked and shrinks back when another is, rather than popping. */
+.more.off { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.9); transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms; }
 .more:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* The last card of every row adds a piece to it. */
 .piece.add .pic { display: grid; place-items: center; background: none; border-style: dashed; border-color: rgba(var(--lift), .22); color: var(--soft); }
@@ -372,7 +387,8 @@ h2::before {
    place) and the open tile's row, all in the thumb's half of the screen, so picking never scrolls the mirror away. */
 .tabs { display: none; }
 @media (max-width: 719.98px) {
-    #pages { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+    /* The room ends above the home bar and clear of the version tag's corner. */
+    #pages { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
     #room { min-height: 100%; display: flex; flex-direction: column; }
     /* The mirror is as tall as the stage, or as wide as the looks beside it allow, whichever is smaller. */
     .stage { flex: 1 0 264px; min-height: 0; container-type: size; display: flex; align-items: center; gap: 10px; }
@@ -401,7 +417,7 @@ h2::before {
     .shelf .row { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; visibility: hidden; opacity: 0; transition: opacity 160ms ease, visibility 0s linear 160ms; }
     .shelf .row.on { visibility: visible; opacity: 1; transition: opacity 160ms ease; }
     .shelf .row h2 { display: none; }
-    .piece { width: 88px; }
+    .piece { width: 108px; }
     /* The places fill the shelf: each a picture of the twin standing there, once there is one. */
     .shelf .places { flex: 1; align-items: stretch; padding: 3px 0 4px; }
     .shelf .place { position: relative; overflow: hidden; min-height: 0; padding: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
@@ -413,24 +429,6 @@ h2::before {
     .shelf .place { transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1); }
     .shelf .place:active { transform: scale(.97); transition-duration: 90ms; }
 }
-
-/* ── The one action, always in reach at the foot of the screen ── */
-.dock {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 25;
-    padding: 16px calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-    display: flex;
-    justify-content: center;
-    pointer-events: none;
-}
-/* The page thins out behind it, with no line and no blur. */
-.dock::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--night) 82%, transparent); }
-.dock .btn { pointer-events: auto; width: 100%; max-width: 440px; min-height: 52px; font-size: 17px; border-radius: 16px; }
-/* Already made: the button says so and rests. */
-.dock .btn.worn { background: color-mix(in srgb, rgb(var(--lift)) 8%, var(--night)); border-color: rgba(var(--lift), .13); color: var(--soft); opacity: 1; font-weight: 700; }
 
 /* ── The sheet for a new piece, or for changing one (the fleet's sheet: osmosis-sheet.js moves it) ── */
 .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 12, .55); opacity: 0; transition: opacity .28s; }
@@ -547,12 +545,10 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
 ::view-transition { pointer-events: none; }
 #pages { view-transition-name: tx-page; }
 #topbar { view-transition-name: tx-bar; }
-#dock { view-transition-name: tx-dock; }
 #osmosis-ver { view-transition-name: tx-badge; }
 ::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
-::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
 ::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
-::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-badge) { display: none; }
 ::view-transition-group(tx-page) { animation: none; }
 ::view-transition-old(tx-page) { animation: closet-out 160ms ease-in forwards; }
 ::view-transition-new(tx-page) { animation: closet-fade 200ms ease-out; }
@@ -563,7 +559,7 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
     .compare { animation: none; }
     .btn, .btn.primary:hover, .btn:active, .piece .pic, .look, .cmp, .tab .th, .shelf .place { transition: none; transform: none; }
     .shelf .row, .shelf .row.on { transition: none; }
-    .more:not([hidden]) { animation: none; }
+    .more, .more.off, .ctl, .ctl.off { transition: none; }
 }
 
 /* ── Faint shapes where the room will appear, until the first answer, with a soft shine sweeping across ──
@@ -585,19 +581,20 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     #room .stage { position: sticky; top: 0; }
     .row { --gutter-left: 0px; --gutter-right: 0px; }
     .row:first-child h2 { margin-top: 0; }
-    .rail { flex-wrap: wrap; overflow: visible; padding: 3px; margin: -3px; }
-    .piece { width: 118px; }
-    .dock .btn { max-width: 360px; }
+    /* Each row fills its column: as many cards as fit, all the same width, the Add card among them. */
+    .rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); overflow: visible; padding: 3px; margin: -3px; }
+    .cell { min-width: 0; }
+    .piece { width: 100%; }
 }
 @media (min-width: 1120px) {
     .wrap { max-width: 1360px; }
     .stage { gap: 14px; }
     #room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
-    .piece { width: 136px; }
+    .rail { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; }
 }
 /* A short, wide window: the mirror never grows taller than the room it has, and stays beside its looks. */
 @media (min-width: 720px) {
-    .mirror { width: 100%; max-width: calc(min(100vh / var(--z) - 230px, 760px) * 3 / 4); justify-self: end; }
+    .mirror { width: 100%; max-width: calc(min(100vh / var(--z) - 180px, 760px) * 3 / 4); justify-self: end; }
 }
 
 /* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
