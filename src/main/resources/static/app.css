@@ -239,7 +239,9 @@ h2::before {
 /* The picture before fades out over the new one, so the mirror never blinks empty between two looks. */
 .mirror > img.old { animation: closet-out 260ms ease-out forwards; z-index: 1; }
 @keyframes closet-out { to { opacity: 0; } }
-.mirror > .zoom { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; cursor: zoom-in; }
+.mirror > .zoom { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; cursor: zoom-in; transition: background-color 150ms ease; }
+/* Pressed: the glass lights up a little under the finger. */
+.mirror > .zoom:active { background: rgba(255, 255, 255, .08); transition-duration: 60ms; }
 /* A look with a clip turns under a sideways finger; up and down still scroll the page. */
 .mirror.turnable > .zoom { touch-action: pan-y; cursor: grab; }
 .mirror.turnable > .zoom:active { cursor: grabbing; }
@@ -452,14 +454,14 @@ h2::before {
 .sheet .tb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
 .sheet .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
 .sheet .notice { margin: 0 0 12px; }
-/* The photo stands beside the first two fields, as tall as the pair. */
+/* The photo stands beside the first two fields, as tall as the pair: a square. */
 .lead { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.lead .fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lead .fields { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .shot { width: 100%; height: 100%; padding: 0; border-radius: 20px; overflow: hidden; display: grid; place-items: center; align-content: center; gap: 6px;
     border: 1px dashed rgba(var(--lift), .26); background: rgba(var(--lift), .05); color: var(--soft); font: inherit; font-size: 15px; font-weight: 600;
     cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1), border-color 200ms ease; }
 .shot:has(img) { border-style: solid; border-color: var(--glass-edge); background: #fff; }
-/* The whole photo shows, on paper white: the box is taller than a photo is. */
+/* The whole photo shows, on paper white. */
 .shot { position: relative; }
 .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .shot.still { cursor: default; }
@@ -468,7 +470,7 @@ h2::before {
 @keyframes closet-ring { to { transform: rotate(360deg); } }
 button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .shot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.form { display: flex; flex-direction: column; gap: 14px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
 /* The day's usage: one card per kind of picture, a big number left, a bar that empties, when it comes back. */
 .usage .body { display: grid; gap: 12px; }
 .meter { padding: 16px; border-radius: 18px; background: rgba(var(--lift), .05); border: 1px solid rgba(var(--lift), .1); }
@@ -489,9 +491,11 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .mstat b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mstat span { font-size: 12px; font-weight: 600; color: var(--soft); }
 
-.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.fld > span { font-size: 13px; font-weight: 700; color: var(--soft); }
-.fld input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(var(--lift), .16); background: rgba(var(--lift), .05);
+.fld { position: relative; min-width: 0; }
+/* What the field holds, as a small picture at its start; the finger goes through it to the field. */
+.fld .fi { position: absolute; left: 13px; top: 0; bottom: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
+.fld input::placeholder { color: var(--soft); opacity: 1; }
+.fld input { display: block; width: 100%; min-height: 46px; padding: 0 14px 0 42px; border-radius: 12px; border: 1px solid rgba(var(--lift), .16); background: rgba(var(--lift), .05);
     color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
 .fld input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
 .seg { display: flex; gap: 8px; }
