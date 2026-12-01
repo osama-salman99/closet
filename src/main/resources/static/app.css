@@ -333,7 +333,8 @@ h2::before {
 .row h2 { margin-left: var(--gutter-left); margin-right: var(--gutter-right); }
 /* flex-start: a button stretched taller than its content would centre it, and the pictures would stand at different heights. */
 .rail { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    padding: 3px var(--gutter-right) 4px var(--gutter-left); scroll-padding-left: var(--gutter-left); scroll-padding-right: var(--gutter-right); }
+    /* Room under the cards: the row cuts off what hangs below it, and a shop link's touch area reaches down there. */
+    padding: 3px var(--gutter-right) 14px var(--gutter-left); scroll-padding-left: var(--gutter-left); scroll-padding-right: var(--gutter-right); }
 .rail::-webkit-scrollbar { display: none; }
 .piece { flex: none; width: 104px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .piece .pic { position: relative; display: block; aspect-ratio: 1; border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-edge); background: var(--tile);
