@@ -273,7 +273,7 @@ public class Studio {
     /** Why no picture can be made right now, in words the page shows as they are. */
     private ResponseStatusException noneLeft() {
         return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, allowance.late()
-                ? "Today's free pictures have not arrived yet. Try again in a little while."
+                ? "Today's free pictures have not arrived yet. Closet keeps checking and brings the button back."
                 : "Today's free pictures are used up.");
     }
 

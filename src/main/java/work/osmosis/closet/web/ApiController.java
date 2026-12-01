@@ -270,9 +270,10 @@ public class ApiController {
         }
         out.put("looks", ls);
         // What today's free pictures and the paid clips allow, and what the clips cost this month.
-        // "late": Cloudflare has not refilled the day yet, and "resets" is then when the app will next let the owner try.
+        // "resets": when more looks are expected. "late": that time has passed and Cloudflare still refuses (resets is 0).
+        // "check": while Cloudflare refuses, when the app asks it again by itself; the page looks again just after.
         out.put("free", Map.of("looks", allowance.looksLeft(), "perDay", Allowance.PER_DAY / Allowance.PER_LOOK, "resets", allowance.backAt(),
-                "late", allowance.late(), "day", Allowance.nextReset()));
+                "late", allowance.late(), "check", allowance.nextCheck(), "day", Allowance.nextReset()));
         int month = spins.madeThisMonth();
         Map<String, Object> clips = new LinkedHashMap<>();
         clips.put("ready", spins.ready());

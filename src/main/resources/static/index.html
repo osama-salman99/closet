@@ -689,17 +689,21 @@
     free.classList.toggle('low', looks > 0 && looks <= 8);
     free.classList.toggle('none', looks < 1);
     $('free-bar').style.setProperty('--left', share(looks, data.free.perDay || FULL) + '%');
-    $('free-text').textContent = looks > 0 ? looks + (looks === 1 ? ' outfit left' : ' outfits left') : 'More at ' + clock(data.free.resets);
+    $('free-text').textContent = looks > 0 ? looks + (looks === 1 ? ' outfit left' : ' outfits left') : more();
     free.setAttribute('aria-label', (looks > 0 ? looks + (looks === 1 ? ' free outfit left today' : ' free outfits left today')
-      : (data.free.late ? 'Today\'s free outfits have not arrived yet, next try at ' : 'No free outfits left today, more at ') + clock(data.free.resets)) + '. Show usage');
+      : (data.free.late ? 'Today\'s free outfits have not arrived yet, Closet keeps checking' : 'No free outfits left, more at ' + clock(data.free.resets))) + '. Show usage');
     if (sheet && sheet.mode === 'usage') { sheet.draw(); }
-    // With none left the page asks again by itself when more are due, so the button comes back without a reload.
+    // With none left the page looks again by itself just after the server has asked Cloudflare (or when more are
+    // due), so the button comes back without a tap or a reload. 35 s: the server's own check can take that long.
     clearTimeout(freeTimer);
     if (looks < 1) {
-      freeTimer = setTimeout(function () { if (!busy) { load(); } }, Math.min(Math.max(data.free.resets - Date.now(), 0) + 1500, 2147000000));
+      freeTimer = setTimeout(function () { if (!busy) { load(); } },
+        Math.min(Math.max((data.free.check || data.free.resets) - Date.now(), 0) + 35000, 2147000000));
     }
   }
   var freeTimer = 0;
+  // What stands where the count was once none are left: a time when one is known, else that more are on the way.
+  function more() { return data.free.late ? 'More soon' : 'More at ' + clock(data.free.resets); }
 
   function render() {
     if (!data) { return; }
@@ -754,7 +758,7 @@
     else if (made) { wear.textContent = 'Wearing it'; wear.disabled = true; }
     else if (!twin) { wear.textContent = 'No twin yet'; wear.disabled = true; }
     else if (!anythingPicked()) { wear.textContent = 'Pick something'; wear.disabled = true; }
-    else if (data.free.looks < 1) { wear.textContent = 'More at ' + clock(data.free.resets); wear.disabled = true; }
+    else if (data.free.looks < 1) { wear.textContent = more(); wear.disabled = true; }
     else { wear.textContent = 'Wear it'; wear.disabled = !!busy; }
   }
 
@@ -1333,8 +1337,8 @@
       looks.fill.style.width = share(f.looks, per) + '%';
       looks.box.classList.toggle('low', f.looks > 0 && f.looks <= 8);
       looks.box.classList.toggle('none', f.looks < 1);
-      // Cloudflare's new day can arrive late: then this is when the app next lets you try, not a promise.
-      looks.foot.textContent = f.late ? 'Refill is late, next try ' + clock(f.resets) : 'Back to ' + per + ' at ' + clock(f.resets);
+      // The time is when Cloudflare's refill last came, so "about"; past it and still refused, no time is promised.
+      looks.foot.textContent = f.late ? 'Refill is late, checked every 5 minutes' : 'Back to ' + per + ' about ' + clock(f.resets);
       var c = data.spins || {}, cper = c.perDay || 6;
       clips.tag.textContent = (c.price || '') + ' each';
       clips.tag.hidden = !c.price;

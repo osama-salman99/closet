@@ -13,14 +13,15 @@ import work.osmosis.closet.domain.Setting;
 import work.osmosis.closet.domain.SettingRepository;
 
 /**
- * Cloudflare gives the account 10,000 "neurons" of free model use a day, counted from midnight UTC, and
- * refuses further pictures once they are gone (nothing is ever charged). This keeps the app's own count
- * of what it used today, so the page can say how many looks are left before anyone finds out the hard way.
+ * Cloudflare gives the account 10,000 "neurons" of free model use a day and refuses further pictures once they
+ * are gone (nothing is ever charged). This keeps the app's own count of what it used today, so the page can say
+ * how many looks are left before anyone finds out the hard way.
  *
- * <p>The new day's allowance does not always arrive at midnight: on 2026-12-01 Cloudflare still said "used up"
- * well after it. So a refusal on a day that has had no picture yet means "not refilled yet", and the app waits a
- * little and lets the owner try again (a refusal costs nothing); only a refusal after pictures were made that day
- * means the day's allowance is gone.
+ * <p>Cloudflare says the new day starts at midnight UTC, but the allowance does not come back on the dot: on
+ * 2026-12-01 it was still refusing at 01:02 UTC and made pictures again at 01:04. So the app does not promise a
+ * time it cannot know. From the first refusal on, no look is tried; {@link Refill} asks Cloudflare again by itself
+ * every few minutes (a refusal costs nothing) until a picture is made, and the time of day the allowance came back
+ * is remembered and is what the page promises the next time.
  */
 @Component
 public class Allowance {
@@ -32,10 +33,17 @@ public class Allowance {
      */
     public static final int PER_LOOK = 116;
 
-    /** After a "not refilled yet": how long before the next try, doubling with each further refusal that day. */
-    static final Duration FIRST_WAIT = Duration.ofMinutes(15), LONGEST_WAIT = Duration.ofHours(2);
-    /** Where the wait is remembered: "until,length,day", so a restart or a new release does not forget it. */
+    /** How often Cloudflare is asked again while it refuses: often when more is due or overdue, else now and then. */
+    static final Duration CHECK_SOON = Duration.ofMinutes(5), CHECK_LATER = Duration.ofMinutes(30);
+    /** A refill within this long after midnight UTC is the day's refill, and teaches the app when it comes. */
+    static final Duration REFILL_WINDOW = Duration.ofHours(3);
+    /** Past this long after the usual time the app stops saying "late" and points to the next day instead. */
+    static final Duration LATE_WINDOW = Duration.ofHours(6);
+    private static final long DAY = Duration.ofDays(1).toMillis();
+    /** Set while Cloudflare refuses: when to ask it again, in milliseconds since 1970. Survives a restart. */
     private static final String WAIT = "free-wait";
+    /** How long after midnight UTC the allowance last came back, in milliseconds. */
+    private static final String REFILL = "free-refill";
 
     private final DayUseRepository days;
     private final SettingRepository settings;
@@ -62,69 +70,119 @@ public class Allowance {
         return LocalDate.now(ZoneOffset.UTC);
     }
 
-    @Transactional(readOnly = true)
-    public int left() {
-        return late() ? 0 : Math.max(0, PER_DAY - usedToday());
+    /** The next midnight UTC, in milliseconds since 1970. */
+    public static long nextReset() {
+        return today().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+    }
+
+    private LocalDate day() {
+        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+    }
+
+    private long midnight() {
+        return day().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
     }
 
     private int usedToday() {
-        return days.findById(today()).map(DayUse::getNeurons).orElse(0);
+        return days.findById(day()).map(DayUse::getNeurons).orElse(0);
     }
 
-    /** Cloudflare has not given the new day's allowance yet, and the wait before the next try is still running. */
+    private long number(String name) {
+        return settings.findById(name).map(Setting::getValue).map(v -> v.split(",")[0])
+                .filter(v -> v.matches("\\d{1,18}")).map(Long::parseLong).orElse(0L);
+    }
+
+    /** Cloudflare's last answer was "used up", and it has not made a picture since. */
     @Transactional(readOnly = true)
-    public boolean late() {
-        return clock.millis() < waitUntil();
+    public boolean refused() {
+        return settings.existsById(WAIT);
     }
 
-    private long[] pause() {
-        return settings.findById(WAIT).map(Setting::getValue).map(v -> v.split(","))
-                .filter(v -> v.length == 3 && v[2].equals(today().toString()))
-                .map(v -> new long[] {Long.parseLong(v[0]), Long.parseLong(v[1])}).orElse(new long[] {0, 0});
-    }
-
-    private long waitUntil() {
-        return pause()[0];
+    @Transactional(readOnly = true)
+    public int left() {
+        return refused() ? 0 : Math.max(0, PER_DAY - usedToday());
     }
 
     public int looksLeft() {
         return left() / PER_LOOK;
     }
 
-    /** When the next day's allowance arrives, in milliseconds since 1970. */
-    public static long nextReset() {
-        return today().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
-    }
-
-    /** When more looks can be made: the end of the wait while Cloudflare is late, else the next day's start. */
+    /** When Cloudflare is asked again, in milliseconds since 1970; 0 while it is not refusing. */
     @Transactional(readOnly = true)
-    public long backAt() {
-        return late() ? waitUntil() : nextReset();
+    public long nextCheck() {
+        return number(WAIT);
     }
 
-    @Transactional
-    public void used(int neurons) {
-        DayUse day = days.findById(today()).orElseGet(() -> new DayUse(today()));
-        day.setNeurons(Math.min(PER_DAY, day.getNeurons() + neurons));
-        days.save(day);
-        settings.findById(WAIT).ifPresent(settings::delete);
+    /** It is time to ask Cloudflare whether the allowance is back. */
+    @Transactional(readOnly = true)
+    public boolean due() {
+        return refused() && clock.millis() >= nextCheck();
     }
 
     /**
-     * Cloudflare said the allowance is used up. After pictures made today that is today's allowance gone (something
-     * else used it too), so believe Cloudflare. Before any picture today it is yesterday's, not refilled yet: wait
-     * a while, longer after each further refusal, and leave today's count alone.
+     * When more looks are expected, in milliseconds since 1970: the time of day the allowance last came back.
+     * 0 when that time has passed and Cloudflare still refuses, so nobody can say (see {@link #late()}).
+     */
+    @Transactional(readOnly = true)
+    public long backAt() {
+        long now = clock.millis(), usual = midnight() + number(REFILL);
+        if (now < usual) {
+            return usual;
+        }
+        if (!refused() || usedToday() >= PER_DAY / 2 || now - usual > LATE_WINDOW.toMillis()) {
+            return usual + DAY;
+        }
+        return 0;
+    }
+
+    /** Cloudflare refuses although the new day's allowance should be there by now. */
+    @Transactional(readOnly = true)
+    public boolean late() {
+        return refused() && backAt() == 0;
+    }
+
+    /**
+     * A picture was made. If Cloudflare was refusing until now, its allowance has just come back: the count starts
+     * again from this picture, and when that happens early in the day the time is remembered as the usual one.
+     */
+    @Transactional
+    public void used(int neurons) {
+        boolean back = refused();
+        DayUse day = days.findById(day()).orElseGet(() -> new DayUse(day()));
+        day.setNeurons(Math.min(PER_DAY, (back ? 0 : day.getNeurons()) + neurons));
+        days.save(day);
+        if (back) {
+            settings.deleteById(WAIT);
+            long sinceMidnight = clock.millis() - midnight();
+            if (sinceMidnight < REFILL_WINDOW.toMillis()) {
+                settings.save(new Setting(REFILL, String.valueOf(sinceMidnight)));
+            }
+        }
+    }
+
+    /**
+     * Cloudflare said the allowance is used up. With most of today's count used that is simply today's gone. With
+     * little or nothing used it is the day before's, not refilled yet. Either way no look is tried until
+     * {@link Refill} has seen a picture made again.
      */
     @Transactional
     public void spent() {
-        if (usedToday() > 0) {
-            DayUse day = days.findById(today()).orElseThrow();
+        if (usedToday() >= PER_DAY / 2) {
+            DayUse day = days.findById(day()).orElseThrow();
             day.setNeurons(PER_DAY);
             days.save(day);
-            return;
         }
-        long before = pause()[1];
-        long length = before == 0 ? FIRST_WAIT.toMillis() : Math.min(LONGEST_WAIT.toMillis(), before * 2);
-        settings.save(new Setting(WAIT, (clock.millis() + length) + "," + length + "," + today()));
+        settings.save(new Setting(WAIT, "0"));
+        long now = clock.millis(), back = backAt();
+        boolean soon = back == 0 || back - now < CHECK_LATER.toMillis();
+        settings.save(new Setting(WAIT, String.valueOf(now + (soon ? CHECK_SOON : CHECK_LATER).toMillis())));
+    }
+
+    /** The question whether the allowance is back got no answer (the picture service was down): ask again soon. */
+    @Transactional
+    public void checkLater() {
+        if (refused()) {
+            settings.save(new Setting(WAIT, String.valueOf(clock.millis() + CHECK_SOON.toMillis())));
+        }
     }
 }
