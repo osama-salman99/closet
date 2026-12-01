@@ -17,6 +17,9 @@ import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -250,7 +253,12 @@ class ApiTest {
         jdbc.update("DELETE FROM day_use");
         cloudflare.reset();
         cloudflare.refuse = new PictureMaker.Spent();
-        long asked = System.currentTimeMillis();
+        // The story plays an hour after midnight UTC, whatever time the test runs: from six hours after the usual
+        // time the app stops saying "late" and points to the next day, and the test then failed for most of the day.
+        Clock early = Clock.offset(Clock.systemUTC(),
+                Duration.between(Instant.now(), LocalDate.now(ZoneOffset.UTC).atTime(1, 0).toInstant(ZoneOffset.UTC)));
+        allowance.clock(early);
+        long asked = early.millis();
         mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street")))
                 .andExpect(status().isTooManyRequests());
         String waiting = state();
@@ -269,7 +277,7 @@ class ApiTest {
         assertThat(cloudflare.asked).isEmpty();
 
         // Five minutes on the app asks by itself, with the smallest picture there is. Still refused: five more.
-        allowance.clock(Clock.offset(Clock.systemUTC(), Duration.ofMinutes(6)));
+        allowance.clock(Clock.offset(early, Duration.ofMinutes(6)));
         refill.check();
         assertThat(cloudflare.asked).hasSize(1);
         assertThat(cloudflare.asked.get(0).width()).isEqualTo(256);
@@ -279,7 +287,7 @@ class ApiTest {
                 .isBetween(asked + Duration.ofMinutes(10).toMillis(), asked + Duration.ofMinutes(12).toMillis());
 
         // Cloudflare has refilled: the next check finds out, and the whole day is there without anyone tapping.
-        allowance.clock(Clock.offset(Clock.systemUTC(), Duration.ofMinutes(12)));
+        allowance.clock(Clock.offset(early, Duration.ofMinutes(12)));
         cloudflare.reset();
         refill.check();
         assertThat(cloudflare.asked).hasSize(1);
