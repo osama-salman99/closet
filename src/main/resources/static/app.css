@@ -344,7 +344,7 @@ h2::before {
 .piece:active .pic { transform: scale(.96); transition-duration: 90ms; }
 .piece:focus-visible { outline: none; }
 .piece:focus-visible .pic { outline: 2px solid var(--gold); outline-offset: 2px; }
-.piece .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 7px; min-height: 32px;
+.piece .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 7px;
     font-size: 13px; font-weight: 700; line-height: 16px; letter-spacing: -.01em; }
 /* Not in the wardrobe yet: a paper label in the photo's corner, a heart with the price for a wish, a parcel for one
    on its way. */
@@ -354,6 +354,16 @@ h2::before {
 .piece .tag svg { width: 12px; height: 12px; flex: none; }
 .piece .tag.wish svg { color: #C92C63; }
 .piece .tag.ordered svg { color: var(--brand-deep); }
+
+/* Where the piece is sold, under its name: plain when only the shop is known, a link to its page there when one is kept.
+   The link's touch area reaches 44pt, mostly downward, so a tap on the name above still picks the piece. */
+.shop { display: flex; align-items: center; gap: 3px; height: 26px; min-width: 0; font-size: 12px; font-weight: 700; line-height: 16px; color: var(--soft); }
+.shop span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop svg { flex: none; width: 12px; height: 12px; }
+a.shop { position: relative; color: var(--gold-ink); text-decoration: none; touch-action: manipulation; transition: opacity 150ms ease; }
+a.shop::after { content: ''; position: absolute; inset: -4px 0 -14px; }
+a.shop:active { opacity: .45; transition-duration: 60ms; }
+a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 6px; }
 
 /* The picked piece's way to change it, in the picture's corner; its touch area reaches 44pt. */
 .cell { position: relative; flex: none; }
@@ -495,6 +505,12 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .fld input::placeholder { color: var(--soft); opacity: 1; }
 .fld input { display: block; width: 100%; min-height: 46px; padding: 0 14px 0 42px; border-radius: 12px; border: 1px solid rgba(var(--lift), .16); background: rgba(var(--lift), .05);
     color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+/* A link field opens what it holds: an arrow at its end. */
+.fld .go { position: absolute; right: 0; top: 0; width: 46px; height: 46px; display: grid; place-items: center; color: var(--gold-ink); border-radius: 12px; touch-action: manipulation; transition: opacity 150ms ease; }
+.fld .go svg { width: 18px; height: 18px; }
+.fld .go:active { opacity: .45; transition-duration: 60ms; }
+.fld .go:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.fld.opens input { padding-right: 46px; }
 .fld input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
 .seg { display: flex; gap: 8px; }
 .btn.danger { color: var(--ember); margin-top: 6px; }
@@ -537,6 +553,7 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
     .more:hover { background: rgba(12, 16, 22, .95); }
     .free:hover { background: rgba(var(--lift), .07); }
     .sheet .tb:not(:disabled):hover { opacity: .75; }
+    a.shop:hover, .fld .go:hover { opacity: .75; }
     .piece:not(.on):hover .pic, .look:not(.on):not(.blank):hover { border-color: rgba(var(--lift), .34); }
 }
 

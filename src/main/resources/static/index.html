@@ -138,6 +138,37 @@
   };
   var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>';
   var BOX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  // A link out of the app opens in the browser. The iPhone's home-screen app would open it in its own little viewer
+  // instead, so there it is handed to Chrome (the same as Cart's links).
+  var HOME_APP = (navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches)
+    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  var WEB = /^https?:\/\/[^\s\/]+\.[^\s]+$/i;
+  var OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7H17v8.5M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function outLink(a, url) {
+    if (HOME_APP) { a.href = url.replace(/^http(s?):/i, 'googlechrome$1:'); a.removeAttribute('target'); }
+    else { a.href = url; a.target = '_blank'; }
+    a.rel = 'noopener noreferrer';
+  }
+  // What to call where a piece is sold: the shop's name, or its site when only a link is kept.
+  function shopName(g) {
+    if (g.shop) { return g.shop; }
+    if (!g.url || !WEB.test(g.url)) { return null; }
+    try { return new URL(g.url).hostname.replace(/^www\./, ''); } catch (e) { return 'Shop'; }
+  }
+  // Under a piece's name: where it is sold, as a link to its page there when one is kept.
+  function shopLine(g) {
+    var name = shopName(g);
+    if (!name) { return null; }
+    var linked = !!g.url && WEB.test(g.url);
+    var line = el(linked ? 'a' : 'span', 'shop');
+    line.appendChild(el('span', null, name));
+    if (linked) {
+      line.insertAdjacentHTML('beforeend', OUT);
+      outLink(line, g.url);
+      line.setAttribute('aria-label', g.name + ' at ' + name + ' (opens the shop)');
+    }
+    return line;
+  }
   var tab = 'top';
   try { var kept = localStorage.getItem('closet-tab'); if (kept && GLYPH[kept]) { tab = kept; } } catch (e) {}
   var sheet = null;          // the open sheet: a new piece, or one being changed
@@ -595,6 +626,9 @@
           more.setAttribute('aria-label', 'Change ' + g.name);
           more.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/></svg>';
           cell.appendChild(more);
+          // A link of its own under the card, not part of it: opening the shop never changes what is picked.
+          var shop = shopLine(g);
+          if (shop) { cell.appendChild(shop); }
           rail.appendChild(cell);
         });
         var add = el('button', 'piece add');
@@ -1067,6 +1101,12 @@
     var link = field('Shop link', 'url', d.url, { maxlength: '1000', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
     // Adding: the shop's link comes first, since pasting it fills in the rest.
     if (mode === 'add') { link.querySelector('input').setAttribute('enterkeyhint', 'go'); first.appendChild(link); }
+    // The link the field holds can be opened from the field itself.
+    var go = el('a', 'go');
+    go.innerHTML = OUT;
+    go.setAttribute('aria-label', 'Open the shop page');
+    go.hidden = true;
+    link.appendChild(go);
     var name = field('Name', 'name', d.name, { maxlength: '80', autocapitalize: 'sentences' });
     first.appendChild(name);
     var seg = el('div', 'seg');
@@ -1121,6 +1161,10 @@
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      var url = val(link), opens = WEB.test(url);
+      go.hidden = !opens;
+      link.classList.toggle('opens', opens);
+      if (opens) { outLink(go, url); }
       var ready = !!val(name) && (mode === 'edit' ? !!val(words) : !!d.blob);
       done.disabled = me.busy || !ready;
       done.textContent = me.busy ? (mode === 'add' ? 'Adding…' : 'Saving…') : (mode === 'add' ? 'Add' : 'Save');
@@ -1137,7 +1181,7 @@
     // What is already typed or picked stays; the piece is then a wish unless another state was tapped.
     function readLink() {
       var url = val(link);
-      if (mode !== 'add' || me.busy || !/^https?:\/\/[^\s\/]+\.[^\s]+/i.test(url) || url === d.readUrl) { return; }
+      if (mode !== 'add' || me.busy || !WEB.test(url) || url === d.readUrl) { return; }
       d.readUrl = url;
       say(null);
       me.reading = true;
