@@ -57,6 +57,7 @@ class ApiTest {
     @Autowired Pictures pictures;
     @Autowired Allowance allowance;
     @Autowired Refill refill;
+    @Autowired Studio studio;
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
@@ -227,6 +228,51 @@ class ApiTest {
         mvc.perform(get("/pictures/" + file).cookie(OWNER)).andExpect(status().isNotFound());
         // Forgetting it twice is no error: the look is gone either way.
         mvc.perform(change(delete("/api/looks/" + id(worn, "$.made")), "")).andExpect(status().isOk());
+    }
+
+    @Test
+    void everyPlaceGetsItsPictureBeforeItIsFirstUsed() throws Exception {
+        String s = aTwin();
+        assertThat((Object) JsonPath.read(s, "$.places[0].file")).isNull();
+
+        // One place per check, in the order the page shows them, until none is left.
+        assertThat(studio.prepareAPlace()).isTrue();
+        assertThat((String) JsonPath.read(state(), "$.places[0].file")).isNotBlank();
+        assertThat((Object) JsonPath.read(state(), "$.places[1].file")).isNull();
+        assertThat(studio.prepareAPlace()).isTrue();
+        assertThat(studio.prepareAPlace()).isTrue();
+        assertThat(studio.prepareAPlace()).isFalse();
+        assertThat(cloudflare.asked).hasSize(3);
+        assertThat(cloudflare.asked.get(1).prompt()).contains("The person from image 1");
+        String all = state();
+        for (int i = 0; i < 3; i++) {
+            String file = JsonPath.read(all, "$.places[" + i + "].file");
+            mvc.perform(get("/pictures/" + file).cookie(OWNER)).andExpect(status().isOk());
+        }
+
+        // The first outfit in the office then takes one picture, not two, and the office keeps its picture.
+        String office = JsonPath.read(all, "$.places[1].file");
+        String worn = mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Office")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(cloudflare.asked).hasSize(4);
+        assertThat((String) JsonPath.read(worn, "$.places[1].file")).isEqualTo(office);
+    }
+
+    @Test
+    void theAppDrawsNoPlaceByItselfWithoutATwinWithFewPicturesLeftOrWhileCloudflareRefuses() throws Exception {
+        assertThat(studio.prepareAPlace()).isFalse();
+        aTwin();
+
+        // Nine outfits left: those are the owner's.
+        allowance.used(Allowance.PER_DAY - Studio.KEEP_LOOKS * Allowance.PER_LOOK + 1);
+        assertThat((int) JsonPath.read(state(), "$.free.looks")).isEqualTo(Studio.KEEP_LOOKS - 1);
+        assertThat(studio.prepareAPlace()).isFalse();
+
+        jdbc.update("DELETE FROM day_use");
+        allowance.spent();
+        assertThat(studio.prepareAPlace()).isFalse();
+        assertThat(cloudflare.asked).isEmpty();
+        assertThat((Object) JsonPath.read(state(), "$.places[0].file")).isNull();
     }
 
     @Test

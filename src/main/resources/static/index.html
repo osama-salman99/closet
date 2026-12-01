@@ -654,7 +654,8 @@
         b.type = 'button';
         b.dataset.id = p.id;
         // Once the twin has stood there, the place shows itself.
-        if (p.file) { b.appendChild(picture(p.file, '')); }
+        // Until then (the app draws it by itself within minutes) a pin says it is a place to go, not a dead button.
+        if (p.file) { b.appendChild(picture(p.file, '')); } else { var pin = el('i', 'pin'); pin.innerHTML = GLYPH.place; b.appendChild(pin); }
         b.appendChild(el('span', null, p.name));
         places.appendChild(b);
       });
@@ -746,8 +747,15 @@
       freeTimer = setTimeout(function () { if (!busy) { load(); } },
         Math.min(Math.max((data.free.check || data.free.resets) - Date.now(), 0) + 35000, 2147000000));
     }
+    // A place without its picture gets one from the server within a minute or so: look again a few times, so the
+    // picture shows up on the open page.
+    clearTimeout(placeTimer);
+    var bare = !!data.twin && looks >= 10 && data.places.some(function (p) { return !p.file; });
+    if (bare && placeLooks < 6) {
+      placeTimer = setTimeout(function () { placeLooks++; if (!busy && document.visibilityState === 'visible') { load(); } }, 40000);
+    }
   }
-  var freeTimer = 0;
+  var freeTimer = 0, placeTimer = 0, placeLooks = 0;
   // What stands where the count was once none are left: a time when one is known, else that more are on the way.
   function more() { return data.free.late ? 'More soon' : 'More at ' + clock(data.free.resets); }
 

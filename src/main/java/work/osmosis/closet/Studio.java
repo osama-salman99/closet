@@ -77,6 +77,9 @@ public class Studio {
     private final PlaceRepository places;
     private final GarmentRepository garments;
     private final LookRepository looks;
+    /** The day's free outfits that pictures drawn without being asked for never touch. */
+    static final int KEEP_LOOKS = 10;
+
     /** One picture at a time: a second tap on "Wear it" waits for the first and then finds its look made. */
     private final ReentrantLock making = new ReentrantLock();
 
@@ -113,12 +116,10 @@ public class Studio {
                 return before.get();
             }
             long started = System.nanoTime();
-            if (place.getBase() == null || !twin.getId().equals(place.getBaseTwin())) {
-                byte[] base = make(Prompts.base(place.getWords()), BASE_SEED, List.of(pictures.read(twin.getFile())));
-                String old = place.getBase();
-                place.setBase(pictures.save(base, "jpg"), twin.getId());
-                places.save(place);
-                pictures.delete(old);
+            // Read again: the app may have put the twin there by itself while this tap waited.
+            place = places.findById(place.getId()).orElse(place);
+            if (!stands(place, twin)) {
+                stand(place, twin);
             }
             List<byte[]> sent = new ArrayList<>();
             sent.add(pictures.read(place.getBase()));
@@ -136,6 +137,42 @@ public class Studio {
                 pictures.delete(look.getFile());
                 return looks.findBySignature(signature).orElseThrow(() -> e);
             }
+        } finally {
+            making.unlock();
+        }
+    }
+
+    private static boolean stands(Place place, TwinPicture twin) {
+        return place.getBase() != null && twin.getId().equals(place.getBaseTwin());
+    }
+
+    /** Draws the twin standing in this place, in plain clothes: the picture every look there starts from. */
+    private void stand(Place place, TwinPicture twin) {
+        byte[] base = make(Prompts.base(place.getWords()), BASE_SEED, List.of(pictures.read(twin.getFile())));
+        String old = place.getBase();
+        place.setBase(pictures.save(base, "jpg"), twin.getId());
+        places.save(place);
+        pictures.delete(old);
+    }
+
+    /**
+     * Puts the twin in one place that has no picture of them yet, so every place shows itself before it is first
+     * used. Nobody asked for this picture, so it holds back: not while a look is being made, not with fewer than
+     * {@link #KEEP_LOOKS} outfits left today, not while Cloudflare refuses. Answers whether a picture was drawn.
+     */
+    public boolean prepareAPlace() {
+        TwinPicture twin = twins.findFirstByChosenTrue().orElse(null);
+        if (twin == null || allowance.refused() || allowance.looksLeft() < KEEP_LOOKS || !making.tryLock()) {
+            return false;
+        }
+        try {
+            for (Place place : places.findAllByOrderByPositionAscIdAsc()) {
+                if (!stands(place, twin)) {
+                    stand(place, twin);
+                    return true;
+                }
+            }
+            return false;
         } finally {
             making.unlock();
         }

@@ -48,6 +48,8 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     jvmArgs '-XX:TieredStopAtLevel=1'
+    // The app draws missing place pictures by itself once a minute; in tests only when a test asks for it.
+    systemProperty 'closet.place-check-ms', '86400000'
 }
 
 // Bake the build version into the page's badge and into the /version resource (from
