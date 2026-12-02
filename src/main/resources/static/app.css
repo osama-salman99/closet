@@ -1,42 +1,42 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test, the sign-in page and the other services: Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
-   own: Closet's denim indigo, with cooler and warmer lights beside it so the field
+   own: the wood of a clothes hanger, with paler and deeper lights beside it so the field
    reads as light rather than a flat wash. It follows the phone: night when the system
    is dark, a pale morning when it is light, with the same glass and the same light. */
 :root {
     color-scheme: light dark;
-    --night: #0C1016;
-    --text: #EEF0F6;
-    --soft: #9CA1B2;
+    --night: #13100C;
+    --text: #F3EEE5;
+    --soft: #A89E8E;
     --gold: var(--brand);   /* Closet's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
-    --amber: #C58AB6;  /* a warm rose beside the indigo */
-    --sun: #DDE3FF;    /* pale daylight */
-    --flame: #5B4FD0;  /* a deeper violet */
+    --amber: #C98A6E;  /* a clay red beside the wood */
+    --sun: #F6EBD8;    /* pale daylight */
+    --flame: #8C6239;  /* a deeper walnut */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
-    --menu-solid: rgb(20, 23, 34);
+    --menu-solid: rgb(28, 24, 18);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .42;
     /* What a piece's photo stands on: paper white by day; at night a shade softer, so a row of photos does not glare. */
-    --tile: #E4E7F0;
+    --tile: #EBE7DF;
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #EEF1F8;
-        --text: #171A26;
-        --soft: #5D6274;
+        --night: #F3EFE8;
+        --text: #1E1A14;
+        --soft: #655C4E;
         --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(30, 36, 96, .10);
-        --lift: 30, 36, 96;
+        --glass-edge: rgba(62, 43, 20, .10);
+        --lift: 62, 43, 20;
         --glass-hi: rgba(255, 255, 255, .78);
         --menu-solid: #FFFFFF;
-        --shadow: rgba(30, 36, 96, .18);
+        --shadow: rgba(62, 43, 20, .18);
         --field-opacity: .30;
         --tile: #FFFFFF;
     }
@@ -199,7 +199,7 @@ h2::before {
 .btn.primary {
     background: var(--gold);
     border-color: color-mix(in srgb, var(--gold) 70%, #ffffff);
-    color: #0D1030;
+    color: #1F1508;
     font-weight: 800;
     letter-spacing: -.01em;
 }
@@ -247,7 +247,7 @@ h2::before {
 .mirror.turnable > .zoom:active { cursor: grabbing; }
 /* While a look is being made: the mirror dims, a light sweeps down it, and the seconds count up. */
 .veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 16px;
-    background: linear-gradient(to top, rgba(8, 10, 18, .72), rgba(8, 10, 18, .28) 46%, rgba(8, 10, 18, .18)); color: #F2F4FA; }
+    background: linear-gradient(to top, rgba(14, 11, 7, .72), rgba(14, 11, 7, .28) 46%, rgba(14, 11, 7, .18)); color: #F6F2EA; }
 .veil::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34%;
     background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--brand) 34%, transparent), transparent);
     animation: closet-sweep 2.2s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
@@ -255,13 +255,13 @@ h2::before {
 .veil b { position: relative; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 /* Forget this look: a small round glass button in the mirror's corner; a second tap within a moment does it. */
 .forget { position: absolute; z-index: 4; top: 10px; right: 10px; min-width: 44px; height: 44px; border-radius: 22px; padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA; font: inherit; font-size: 14px; font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(16, 13, 9, .52); color: #F6F2EA; font: inherit; font-size: 14px; font-weight: 700;
     display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
 .forget svg { flex: none; }
 .forget.sure { background: var(--ember); border-color: transparent; color: #1E0802; }
 /* Compare: bottom left of the mirror, the same dark glass as the others. */
 .cmp { position: absolute; z-index: 4; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 22px; padding: 0;
-    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(16, 13, 9, .52); color: #F6F2EA;
     display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 200ms cubic-bezier(.2, .8, .3, 1); }
 .cmp:active { transform: scale(.94); transition-duration: 90ms; }
 .cmp:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -271,7 +271,7 @@ h2::before {
 /* What the wished-for pieces of this outfit cost together: a figure in the mirror's first corner. A button: it opens
    the list of them; its touch area reaches 44pt. */
 .cost { position: absolute; z-index: 4; left: 10px; top: 10px; height: 30px; padding: 0 11px 0 8px; border-radius: 15px; display: flex; align-items: center; gap: 5px;
-    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(16, 13, 9, .52); color: #F6F2EA;
     font: inherit; font-size: 13px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
 .cost::after { content: ''; position: absolute; inset: -7px; }
 .cost svg { flex: none; }
@@ -280,22 +280,22 @@ h2::before {
 
 /* Spin: in the mirror's other corner. It plays the look's clip, or has one made once its price was shown. */
 .spin { position: absolute; z-index: 4; right: 10px; bottom: 10px; min-width: 44px; height: 44px; border-radius: 22px; padding: 0 14px 0 11px;
-    border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .52); color: #F2F4FA; font: inherit; font-size: 14px; font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(16, 13, 9, .52); color: #F6F2EA; font: inherit; font-size: 14px; font-weight: 700;
     display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
 .spin svg { flex: none; }
-.spin.sure { background: var(--gold); border-color: transparent; color: #0D1030; }
-.spin[aria-pressed="true"] { background: rgba(242, 244, 250, .92); border-color: transparent; color: #0D1030; }
+.spin.sure { background: var(--gold); border-color: transparent; color: #1F1508; }
+.spin[aria-pressed="true"] { background: rgba(246, 242, 234, .92); border-color: transparent; color: #1F1508; }
 .spin:disabled { opacity: .7; cursor: default; }
 .spin:active { transform: scale(.96); }
 .spin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* Wear it: the one lit button, in the corner where Spin stands once the look exists. With no free pictures left it
    turns into dark glass saying when more come. */
 .wear { position: absolute; z-index: 4; right: 10px; bottom: 10px; height: 48px; border-radius: 24px; padding: 0 18px 0 14px;
-    border: 1px solid color-mix(in srgb, var(--gold) 70%, #ffffff); background: var(--gold); color: #0D1030; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+    border: 1px solid color-mix(in srgb, var(--gold) 70%, #ffffff); background: var(--gold); color: #1F1508; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
     display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; touch-action: manipulation;
     box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .6), 0 0 22px color-mix(in srgb, var(--gold) 45%, transparent); }
 .wear svg { flex: none; }
-.wear:disabled { height: 44px; border-radius: 22px; padding: 0 14px; border-color: rgba(255, 255, 255, .22); background: rgba(10, 12, 22, .62); color: #F2F4FA;
+.wear:disabled { height: 44px; border-radius: 22px; padding: 0 14px; border-color: rgba(255, 255, 255, .22); background: rgba(16, 13, 9, .62); color: #F6F2EA;
     font-size: 14px; font-weight: 700; box-shadow: none; cursor: default; }
 .wear:disabled svg { display: none; }
 .wear:not(:disabled):active { transform: scale(.96); transition-duration: 90ms; }
@@ -313,7 +313,7 @@ h2::before {
 /* In the strip, a look that has a clip carries the turning arrow. */
 .look { position: relative; }
 .look .turns { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-    background: rgba(10, 12, 22, .62); color: #F2F4FA; }
+    background: rgba(16, 13, 9, .62); color: #F6F2EA; }
 .look .turns svg { width: 15px; height: 15px; }
 .viewer video { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
 
@@ -355,7 +355,7 @@ h2::before {
    on its way. */
 .piece .tag { position: absolute; left: 5px; bottom: 5px; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px;
     font-size: 11px; font-weight: 800; line-height: 15px; font-variant-numeric: tabular-nums;
-    background: rgba(255, 255, 255, .94); color: #171A26; box-shadow: 0 0 0 1px rgba(23, 26, 38, .10), 0 2px 6px rgba(23, 26, 38, .14); }
+    background: rgba(255, 255, 255, .94); color: #1E1A14; box-shadow: 0 0 0 1px rgba(30, 26, 20, .10), 0 2px 6px rgba(30, 26, 20, .14); }
 .piece .tag svg { width: 12px; height: 12px; flex: none; }
 .piece .tag.wish svg { color: #C92C63; }
 .piece .tag.ordered svg { color: var(--brand-deep); }
@@ -373,7 +373,7 @@ a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; bord
 /* The picked piece's way to change it, in the picture's corner; its touch area reaches 44pt. */
 .cell { position: relative; flex: none; }
 .more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
-    background: rgba(12, 16, 22, .78); color: #F2F4FA; cursor: pointer; touch-action: manipulation;
+    background: rgba(19, 16, 12, .78); color: #F6F2EA; cursor: pointer; touch-action: manipulation;
     transition: opacity 160ms ease, visibility 0s, transform 200ms cubic-bezier(.2, .8, .3, 1); }
 .more::after { content: ''; position: absolute; inset: -7px; }
 .more:active { transform: scale(.9); transition-duration: 90ms; }
@@ -444,15 +444,15 @@ a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; bord
     .shelf .place .pin { display: block; width: 26px; height: 26px; color: var(--gold-ink); }
     .shelf .place .pin svg { display: block; width: 100%; height: 100%; }
     .shelf .place:has(img) { align-items: flex-end; border-color: var(--glass-edge); }
-    .shelf .place:has(img) span { position: relative; width: 100%; padding: 22px 6px 7px; color: #F2F4FA; font-size: 14px; line-height: 18px;
-        background: linear-gradient(to top, rgba(8, 10, 18, .8), rgba(8, 10, 18, 0)); }
+    .shelf .place:has(img) span { position: relative; width: 100%; padding: 22px 6px 7px; color: #F6F2EA; font-size: 14px; line-height: 18px;
+        background: linear-gradient(to top, rgba(14, 11, 7, .8), rgba(14, 11, 7, 0)); }
     .shelf .place.on { box-shadow: 0 0 0 2px var(--gold); }
     .shelf .place { transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1); }
     .shelf .place:active { transform: scale(.97); transition-duration: 90ms; }
 }
 
 /* ── The sheet for a new piece, or for changing one (the fleet's sheet: osmosis-sheet.js moves it) ── */
-.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 12, .55); opacity: 0; transition: opacity .28s; }
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .55); opacity: 0; transition: opacity .28s; }
 .scrim.on { opacity: 1; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; width: min(100%, 640px); max-height: calc(94vh / var(--z, 1)); display: flex; flex-direction: column;
     /* It hangs on <html>, outside the body, so it brings the body's type with it. */
@@ -551,12 +551,12 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .btn.danger.sure { background: var(--ember); border-color: transparent; color: #1E0802; font-weight: 800; }
 
 /* ── A look, as large as the screen allows; a tap anywhere puts it back ── */
-.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(6, 8, 14, .94); cursor: zoom-out;
+.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(10, 8, 5, .94); cursor: zoom-out;
     animation: closet-fade 200ms ease-out; }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
 /* Two looks side by side over the whole screen, the strip of looks below to choose them. On <html>: the body is
    clipped short on iOS. */
-.compare { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 12px; background: #0B0E17; color: #F2F4FA;
+.compare { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 12px; background: #100D09; color: #F6F2EA;
     font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     animation: closet-fade 200ms ease-out; }
@@ -565,12 +565,12 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
 .compare.going { opacity: 0; transition: opacity 180ms ease-in; pointer-events: none; }
 .chead { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-left: 4px; }
 .chead h3 { margin: 0; font-size: 17px; font-weight: 700; }
-.chead .tb { min-width: 76px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 800; color: #C9D0FF; text-align: right; cursor: pointer; touch-action: manipulation; }
+.chead .tb { min-width: 76px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 800; color: #EBD5B3; text-align: right; cursor: pointer; touch-action: manipulation; }
 .chead .tb:active { opacity: .5; }
 .cpanes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cpane { min-width: 0; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, .05); cursor: pointer; touch-action: manipulation; }
 .cpane img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cpane.on { border-color: #C9D0FF; }
+.cpane.on { border-color: #EBD5B3; }
 .cpane:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .cstrip { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .cstrip::-webkit-scrollbar { display: none; }
@@ -584,7 +584,7 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
     .btn.primary:not(:disabled):hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
     .place:not(.on):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .piece.add:not(:disabled):hover .pic, button.shot:hover { border-color: var(--gold); color: var(--gold-ink); }
-    .more:hover { background: rgba(12, 16, 22, .95); }
+    .more:hover { background: rgba(19, 16, 12, .95); }
     .free:hover { background: rgba(var(--lift), .07); }
     .sheet .tb:not(:disabled):hover { opacity: .75; }
     a.shop:hover, .fld .go:hover { opacity: .75; }
