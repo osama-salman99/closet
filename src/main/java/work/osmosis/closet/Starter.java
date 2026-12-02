@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,8 @@ import work.osmosis.closet.domain.TwinPictureRepository;
  *
  * <p>Closet has one twin, the owner's. It is made on the server beforehand and left as a {@code .jpg} in
  * {@code <data-dir>/twin-inbox}; a new one there replaces the twin, and every other twin is removed with its looks.
+ * A picture of that twin standing in a place can be handed over the same way, as {@code <place name>.jpg} in
+ * {@code <data-dir>/place-inbox}: it becomes that place's picture, so the body in it is the one that was checked.
  */
 @Component
 public class Starter implements ApplicationRunner {
@@ -44,6 +47,7 @@ public class Starter implements ApplicationRunner {
     private final SettingRepository settings;
     private final LookRepository looks;
     private final Path inbox;
+    private final Path placeInbox;
 
     public Starter(PlaceRepository places, GarmentRepository garments, Pictures pictures, TwinPictureRepository twins,
             SettingRepository settings, LookRepository looks, @Value("${closet.data-dir:./data}") String dataDir) {
@@ -54,6 +58,7 @@ public class Starter implements ApplicationRunner {
         this.settings = settings;
         this.looks = looks;
         this.inbox = Path.of(dataDir, "twin-inbox");
+        this.placeInbox = Path.of(dataDir, "place-inbox");
     }
 
     @Override
@@ -66,6 +71,7 @@ public class Starter implements ApplicationRunner {
             places.save(new Place("Office", "in a bright modern open-plan office with wooden desks, green plants and large windows, soft daylight", 1));
             places.save(new Place("Evening", "on a city street at dusk outside a cosy restaurant with warm lit windows and string lights", 2));
         }
+        takePlaceInbox();
         if (garments.count() == 0) {
             add("top", "Striped sweater", "owned", "Example Shop", null,
                     "navy and white striped cotton sweater", "striped-sweater", true, 0);
@@ -132,6 +138,34 @@ public class Starter implements ApplicationRunner {
             log.info("Took in a new twin picture");
         } catch (IOException e) {
             log.warn("Could not take in the twin inbox: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * A picture left as {@code <place name>.jpg} (small letters) becomes that place's picture of the chosen twin, and
+     * the file is removed once taken. Closet then never draws that place itself, so every outfit there starts from the
+     * body in this picture. Outfits already made in the place stay as they are. Without a twin nothing is taken.
+     */
+    void takePlaceInbox() {
+        TwinPicture twin = twins.findFirstByChosenTrue().orElse(null);
+        if (twin == null || !Files.isDirectory(placeInbox)) {
+            return;
+        }
+        for (Place p : places.findAll()) {
+            Path jpg = placeInbox.resolve(p.getName().toLowerCase(Locale.ROOT) + ".jpg");
+            if (!Files.isRegularFile(jpg)) {
+                continue;
+            }
+            try {
+                String old = p.getBase();
+                p.setBase(pictures.save(Files.readAllBytes(jpg), "jpg"), twin.getId());
+                places.save(p);
+                pictures.delete(old);
+                Files.delete(jpg);
+                log.info("Took in a ready-made picture of the twin for {}", p.getName());
+            } catch (IOException e) {
+                log.warn("Could not take in the picture for {}: {}", p.getName(), e.getMessage());
+            }
         }
     }
 

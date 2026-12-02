@@ -63,8 +63,10 @@ there is no Spin button.
 | Every picture and clip | `/opt/closet/data/pictures` (shared by both running copies) |
 | Worker address and token | `/root/.secrets/closet.env` (`CLOSET_AI_URL`, `CLOSET_AI_TOKEN`) |
 
-The owner's description and any ready-made twin pictures are handed over on the server, never in this code:
-put `words.txt` and `*.jpg` in `/opt/closet/data/twin-inbox/` and restart; they are taken in once.
+The twin's picture is handed over on the server, never in this code: put it as a `.jpg` in
+`/opt/closet/data/twin-inbox/` and restart; it is taken in once.
+A ready-made picture of that twin standing in a place goes in `/opt/closet/data/place-inbox/` as `street.jpg`,
+`office.jpg` or `evening.jpg`: at the next start it becomes that place's picture, and Closet does not draw over it.
 
 ## Who may do what
 

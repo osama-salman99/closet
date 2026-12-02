@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import work.osmosis.closet.domain.Look;
 import work.osmosis.closet.domain.LookRepository;
+import work.osmosis.closet.domain.Place;
 import work.osmosis.closet.domain.PlaceRepository;
 import work.osmosis.closet.domain.Setting;
 import work.osmosis.closet.domain.SettingRepository;
@@ -21,6 +22,7 @@ import work.osmosis.closet.domain.TwinPictureRepository;
 /**
  * Closet has one twin, the owner's, handed over as a picture in a folder on the server: at start the newest one
  * there becomes the twin, the folder is emptied, and every other twin goes with the looks made on it.
+ * A picture of the twin standing in a place is handed over the same way, in a folder beside it.
  */
 @SpringBootTest(properties = {
         "SSO_SIGNING_KEY=inbox-test-key",
@@ -37,6 +39,7 @@ class TwinInboxTest {
     @Autowired SettingRepository settings;
     @Autowired Pictures pictures;
     @Autowired PlaceRepository places;
+    @Autowired Studio studio;
 
     @Test
     void theNewestPictureInTheInboxBecomesTheOnlyTwin() throws Exception {
@@ -78,5 +81,41 @@ class TwinInboxTest {
         assertThat(twins.findAll()).hasSize(1);
         assertThat(twins.findFirstByChosenTrue().orElseThrow().getId()).isEqualTo(twin.getId());
         assertThat(looks.findAll()).hasSize(1);
+    }
+
+    @Test
+    void aPictureLeftForAPlaceBecomesThatPlacesPictureAndClosetNeverDrawsOverIt() throws Exception {
+        starter.run(new DefaultApplicationArguments());
+        TwinPicture twin = twins.findFirstByChosenTrue().orElseGet(() -> TestTwin.give(twins, pictures));
+        Place office = places.findAllByOrderByPositionAscIdAsc().get(1);
+        String drawn = pictures.save(TestTwin.jpeg(Color.CYAN), "jpg");
+        office.setBase(drawn, twin.getId());
+        places.save(office);
+
+        Path inbox = Path.of("build/test-data-inbox/place-inbox");
+        Files.createDirectories(inbox);
+        byte[] ready = TestTwin.jpeg(Color.MAGENTA);
+        Files.write(inbox.resolve("office.jpg"), ready);
+        Files.write(inbox.resolve("nowhere.jpg"), ready);
+
+        starter.run(new DefaultApplicationArguments());
+
+        Place after = places.findById(office.getId()).orElseThrow();
+        assertThat(pictures.read(after.getBase())).isEqualTo(ready);
+        assertThat(after.getBaseTwin()).isEqualTo(twin.getId());
+        assertThat(Path.of("build/test-data-inbox/pictures", drawn)).doesNotExist();
+        assertThat(inbox.resolve("office.jpg")).doesNotExist();
+        assertThat(inbox.resolve("nowhere.jpg")).exists();
+
+        // Closet draws the places nobody handed a picture for, and leaves this one alone.
+        while (studio.prepareAPlace()) {
+            assertThat(places.findById(office.getId()).orElseThrow().getBase()).isEqualTo(after.getBase());
+        }
+        assertThat(places.findAllByOrderByPositionAscIdAsc()).allSatisfy(p -> assertThat(p.getBase()).isNotNull());
+        assertThat(pictures.read(places.findById(office.getId()).orElseThrow().getBase())).isEqualTo(ready);
+
+        // A second start takes nothing twice.
+        starter.run(new DefaultApplicationArguments());
+        assertThat(places.findById(office.getId()).orElseThrow().getBase()).isEqualTo(after.getBase());
     }
 }
