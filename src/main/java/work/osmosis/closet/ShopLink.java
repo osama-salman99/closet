@@ -78,12 +78,8 @@ public class ShopLink {
 
     /** A shop's photo as Closet keeps photos, or null when it is not one Java can read (or absurdly large). */
     static byte[] asJpeg(byte[] photo) {
-        int[] size = Studio.size(photo);
-        if ((long) size[0] * size[1] > 40_000_000L) {
-            return null;
-        }
         try {
-            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(photo));
+            java.awt.image.BufferedImage image = Studio.read(photo);
             return image == null ? null : Studio.jpeg(Studio.fit(image, Studio.PHOTO, Studio.PHOTO, false));
         } catch (Exception e) {
             return null;

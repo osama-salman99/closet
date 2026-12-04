@@ -184,12 +184,7 @@ public class Studio {
      * today, or the picture service down, the photo itself becomes the card, so a piece can always be added.
      */
     public Garment addGarment(String slot, String name, String state, String price, String url, String shop, byte[] photo) {
-        BufferedImage image;
-        try {
-            image = ImageIO.read(new ByteArrayInputStream(photo));
-        } catch (Exception e) {
-            image = null;
-        }
+        BufferedImage image = read(photo);
         if (image == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That file is not a picture.");
         }
@@ -312,6 +307,26 @@ public class Studio {
         return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, allowance.late()
                 ? "Today's free pictures have not arrived yet. Closet keeps checking and brings the button back."
                 : "Today's free pictures are used up.");
+    }
+
+    /** The most picture the app unpacks: 12 megapixels is about 36 to 48 MB of the 128 MB the app runs in. */
+    static final long MAX_PIXELS = 12_000_000L;
+
+    /**
+     * The picture unpacked, or null when the bytes are not a picture Java can read. One too large to unpack is
+     * refused by its header, before it is unpacked: unpacking it takes more memory than the app has, and running
+     * out of memory stops the app.
+     */
+    static BufferedImage read(byte[] photo) {
+        int[] s = size(photo);
+        if ((long) s[0] * s[1] > MAX_PIXELS) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "That picture is too large. Use a smaller one.");
+        }
+        try {
+            return ImageIO.read(new ByteArrayInputStream(photo));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** A picture's width and height, read from its header without unpacking it. */
