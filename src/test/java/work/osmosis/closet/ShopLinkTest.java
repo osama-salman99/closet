@@ -87,6 +87,16 @@ class ShopLinkTest {
     }
 
     @Test
+    void numbersWrittenWithLeadingZerosAreNotTakenForPublicAddresses() {
+        // Java reads 0177.0.0.1 as 177.0.0.1, curl as the octal 127.0.0.1: this server itself.
+        for (String link : new String[] {"http://0177.0.0.1/", "http://012.77.0.1/", "http://0x7f.0.0.1/",
+                "http://127.000.000.001/", "http://[::7f00:1]/", "http://[::a4d:1]/"}) {
+            assertThatThrownBy(() -> ShopLink.check(link)).as(link).isInstanceOf(ResponseStatusException.class);
+        }
+        assertThat(ShopLink.check("http://8.8.8.8/").address().getHostAddress()).isEqualTo("8.8.8.8");
+    }
+
+    @Test
     void aShopPhotoBecomesAJpegNoLargerThanClosetKeeps() {
         byte[] small = TestTwin.jpeg(java.awt.Color.RED);
         assertThat(ShopLink.asJpeg(small)).isNotNull();

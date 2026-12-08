@@ -389,6 +389,11 @@ public class ShopLink {
 
     static final String CURL = "/usr/bin/curl";
 
+    private static final java.util.regex.Pattern NUMERIC_HOST =
+            java.util.regex.Pattern.compile("(?i)(0x[0-9a-f]*|[0-9]+)(\\.(0x[0-9a-f]*|[0-9]+))*\\.?");
+    private static final java.util.regex.Pattern PLAIN_IPV4 =
+            java.util.regex.Pattern.compile("((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])");
+
     /** Only http(s) to a public address on the usual ports: never this server, the home network or anything private. */
     static Target check(String link) {
         URI uri;
@@ -404,9 +409,15 @@ public class ShopLink {
         if (uri.getPort() != -1 && uri.getPort() != 80 && uri.getPort() != 443) {
             throw bad();
         }
+        // A number-only host must be written the one plain way: Java reads 0177.0.0.1 as 177.0.0.1, but curl reads
+        // it as octal, 127.0.0.1, so the address checked here would not be the one visited.
+        String host = uri.getHost();
+        if (NUMERIC_HOST.matcher(host).matches() && !PLAIN_IPV4.matcher(host).matches()) {
+            throw bad();
+        }
         InetAddress[] all;
         try {
-            all = InetAddress.getAllByName(uri.getHost());
+            all = InetAddress.getAllByName(host);
         } catch (UnknownHostException e) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "That shop's address does not exist.");
         }
@@ -438,7 +449,9 @@ public class ShopLink {
             for (int i = 0; i < 10; i++) {
                 mapped &= b[i] == 0;
             }
-            if (mapped && (b[10] & 0xff) == 0xff && (b[11] & 0xff) == 0xff) {
+            // Both the ::ffff:a.b.c.d form and the older ::a.b.c.d form are an IPv4 address underneath.
+            boolean compatible = mapped && b[10] == 0 && b[11] == 0;
+            if (compatible || (mapped && (b[10] & 0xff) == 0xff && (b[11] & 0xff) == 0xff)) {
                 try {
                     return isPublic(InetAddress.getByAddress(new byte[] {b[12], b[13], b[14], b[15]}));
                 } catch (UnknownHostException e) {
