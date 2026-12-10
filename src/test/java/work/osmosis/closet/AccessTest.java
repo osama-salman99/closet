@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /**
  * Who gets in: the owner everywhere, a guest of another app nowhere (the "no access" page, never the
  * login), a closet:view user sees the closet and its pictures but makes and changes nothing, and the icons
- * stay public. Each test uses its own guest name, because the wall remembers osmosis-auth's answer for 15 seconds.
+ * stay public. Each test uses its own guest name, because the wall remembers the sign-in service's answer for 15 seconds.
  */
 @SpringBootTest(properties = {
         "SSO_SIGNING_KEY=" + AccessTest.KEY,

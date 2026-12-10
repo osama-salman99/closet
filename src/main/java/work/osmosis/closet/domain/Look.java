@@ -21,7 +21,7 @@ public class Look {
     @Column(nullable = false, unique = true, length = 120)
     private String signature;
 
-    // The column names end in _id: "top" on its own is a reserved word in H2 (and "value" taught Cart the same lesson).
+    // The column names end in _id: "top" on its own is a reserved word in H2 (and so is "value").
     @Column(name = "twin_id", nullable = false)
     private Long twin;
 

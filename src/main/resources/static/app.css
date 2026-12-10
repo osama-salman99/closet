@@ -1,5 +1,5 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
-   The same room as example.test, the sign-in page and the other services: Manrope,
+   Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
    own: the wood of a clothes hanger, with paler and deeper lights beside it so the field
    reads as light rather than a flat wash. It follows the phone: night when the system
@@ -9,7 +9,7 @@
     --night: #13100C;
     --text: #F3EEE5;
     --soft: #A89E8E;
-    --gold: var(--brand);   /* Closet's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Closet's colour, and the only button that is lit */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --amber: #C98A6E;  /* a clay red beside the wood */
     --sun: #F6EBD8;    /* pale daylight */
@@ -98,7 +98,7 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there. 100vh is the real height there, so the body, the glow
-   and the page take that instead (as Cart, Care and Transport do), and the badge is lowered by the
+   and the page take that instead and the badge is lowered by the
    same difference. */
 @media (display-mode: standalone) {
     html { overflow: hidden; }
@@ -451,7 +451,7 @@ a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; bord
     .shelf .place:active { transform: scale(.97); transition-duration: 90ms; }
 }
 
-/* ── The sheet for a new piece, or for changing one (the fleet's sheet: osmosis-sheet.js moves it) ── */
+/* ── The sheet for a new piece, or for changing one (the shared sheet: osmosis-sheet.js moves it) ── */
 .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .55); opacity: 0; transition: opacity .28s; }
 .scrim.on { opacity: 1; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; width: min(100%, 640px); max-height: calc(94vh / var(--z, 1)); display: flex; flex-direction: column;
@@ -655,7 +655,7 @@ html { --z: 1; }
     body, .wrap { height: calc(100vh / var(--z)); }
     #pages { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
 }
-/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+/* Big monitors and TVs: the page grows as a whole to fill the screen . */
 @media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
 @media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }

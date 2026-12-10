@@ -2,10 +2,10 @@ spring:
   application:
     name: closet
   datasource:
-    # The VPS's PostgreSQL, which both running copies share during a release.
+    # PostgreSQL, which two copies of the app can share while one hands over to the other.
     # The password comes from the environment (CLOSET_DB_PASSWORD).
-    url: jdbc:postgresql://localhost:5432/closet
-    username: closet
+    url: ${CLOSET_DB_URL:jdbc:postgresql://localhost:5432/closet}
+    username: ${CLOSET_DB_USER:closet}
     password: ${CLOSET_DB_PASSWORD:}
     hikari:
       # Kept small: several apps can share one PostgreSQL server's connections.
@@ -28,13 +28,13 @@ spring:
 server:
   port: 8320
   address: 127.0.0.1
-  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  # A web server in front terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
 
 management:
   server:
-    # Actuator on its own 127.0.0.1-only port, never proxied. The deployer polls it to decide
-    # rollback; on the main port the SSO wall's 302 would read as healthy.
+    # Health on its own 127.0.0.1-only port, never proxied, for a deployer to check; on the main
+    # port the sign-in wall's redirect would read as healthy.
     port: 8321
     address: 127.0.0.1
   endpoints:
@@ -47,18 +47,21 @@ logging:
     work.osmosis.closet: INFO
 
 closet:
-  # Pictures live in <data-dir>/pictures: /opt/closet/data on the VPS, shared by both copies.
-  data-dir: ./data
+  # Pictures live in <data-dir>/pictures, shared by both copies (CLOSET_DATA_DIR).
+  data-dir: ${CLOSET_DATA_DIR:./data}
   ai:
-    # The "closet-ai" Cloudflare Worker (cloudflare/worker.js) and the token only it and this app know,
-    # both from /root/.secrets/closet.env.
+    # The Cloudflare Worker (cloudflare/worker.js) and the token only it and this app know; cloudflare/deploy.sh
+    # makes both.
     url: ${CLOSET_AI_URL:}
     token: ${CLOSET_AI_TOKEN:}
   spin:
-    # The clip of a look turning round: Google's video model on your own key, from /root/.secrets/gemini.env.
+    # The clip of a look turning round: Google's video model on your own Google AI Studio key.
     # Paid per clip; without the key the page simply has no Spin button.
     key: ${GEMINI_API_KEY:}
     price: "$0.35"
+  twin:
+    # What of the twin every picture keeps as it is: face, hair, body, and anything else they always wear.
+    keep: ${CLOSET_TWIN_KEEP:face, hair, body}
 
 osmosis:
   auth:

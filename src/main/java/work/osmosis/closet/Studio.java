@@ -17,6 +17,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -82,9 +83,12 @@ public class Studio {
 
     /** One picture at a time: a second tap on "Wear it" waits for the first and then finds its look made. */
     private final ReentrantLock making = new ReentrantLock();
+    /** What of the twin every picture keeps as it is (face, hair, body, and anything else they always wear). */
+    private final String keep;
 
     public Studio(PictureMaker maker, Pictures pictures, Allowance allowance, TwinPictureRepository twins,
-            PlaceRepository places, GarmentRepository garments, LookRepository looks) {
+            PlaceRepository places, GarmentRepository garments, LookRepository looks,
+            @Value("${closet.twin.keep:face, hair, body}") String keep) {
         this.maker = maker;
         this.pictures = pictures;
         this.allowance = allowance;
@@ -92,6 +96,7 @@ public class Studio {
         this.places = places;
         this.garments = garments;
         this.looks = looks;
+        this.keep = keep;
     }
 
     /** The look for this place and these garments on the chosen twin: the one already made, or a new one. */
@@ -126,7 +131,7 @@ public class Studio {
             for (Garment g : Prompts.pictures(worn)) {
                 sent.add(sendable(pictures.read(g.getRef())));
             }
-            byte[] made = make(Prompts.look(worn), LOOK_SEED, sent);
+            byte[] made = make(Prompts.look(worn, keep), LOOK_SEED, sent);
             double seconds = (System.nanoTime() - started) / 1e9;
             Look look = new Look(signature, twin.getId(), place.getId(), topId, bottomId, shoesId, coatId,
                     pictures.save(made, "jpg"), Math.round(seconds * 10) / 10.0);
@@ -148,7 +153,7 @@ public class Studio {
 
     /** Draws the twin standing in this place, in plain clothes: the picture every look there starts from. */
     private void stand(Place place, TwinPicture twin) {
-        byte[] base = make(Prompts.base(place.getWords()), BASE_SEED, List.of(pictures.read(twin.getFile())));
+        byte[] base = make(Prompts.base(place.getWords(), keep), BASE_SEED, List.of(pictures.read(twin.getFile())));
         String old = place.getBase();
         place.setBase(pictures.save(base, "jpg"), twin.getId());
         places.save(place);

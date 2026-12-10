@@ -5,7 +5,7 @@ import java.util.List;
 import work.osmosis.closet.domain.Garment;
 
 /**
- * The words sent to the picture maker. They were tuned on real garments (2026-11-30): the small model follows the
+ * The words sent to the picture maker. They were tuned on real garments: the small model follows the
  * garment's words for colour more than its picture, so a garment's words name its colours plainly.
  */
 public final class Prompts {
@@ -19,8 +19,9 @@ public final class Prompts {
      * on the street. Asking for the place's own light, a shadow at the feet and the
      * background a little out of focus makes person and place one photograph.
      */
-    public static String base(String place) {
-        return "The person from image 1 with exactly the same face, hair, body and clothes, standing relaxed and "
+    /** {@code keep}: what of the twin must stay as it is, e.g. "face, hair, body" (setting closet.twin.keep). */
+    public static String base(String place, String keep) {
+        return "The person from image 1 with exactly the same " + keep + " and clothes, standing relaxed and "
                 + "facing the camera, arms loose at the sides, " + place.strip() + ". Relight the person to match the scene: "
                 + "the light of this place falls on their skin, hair and clothes, with the same colour, direction and softness "
                 + "as on everything around them, natural shadows, and a soft shadow on the ground at their feet. "
@@ -37,7 +38,7 @@ public final class Prompts {
      * top, bottom, shoes, coat; a garment with a picture of its own is "from image N", counted in that same order
      * from 2, which is the order {@link #pictures} returns them in.
      */
-    public static String look(List<Garment> worn) {
+    public static String look(List<Garment> worn, String keep) {
         List<String> parts = new ArrayList<>();
         int image = 2;
         for (Garment g : worn) {
@@ -53,7 +54,7 @@ public final class Prompts {
         String wears = parts.size() == 1 ? parts.get(0)
                 : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
         return "Change only the clothes of the person in image 1. This person now wears " + wears + ". "
-                + "Keep the face, hair, body, pose, the background and the lighting exactly the same as in image 1. "
+                + "Keep the " + keep + ", pose, the background and the lighting exactly the same as in image 1. "
                 + "Photorealistic photograph, natural fabric texture and folds.";
     }
 

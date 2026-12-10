@@ -12,7 +12,10 @@
      code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/closet', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
-<script src="https://example.test/osmosis-start.js?2"></script>
+<!-- The shared scripts come from the site's main domain: this page's address without its first part
+     (app.example.org loads them from example.org). The page works without them. -->
+<script>window.osmosisRoot = 'https://' + location.hostname.replace(/^[^.]+\./, '');
+document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>');</script>
 <script>
 /* In its first frame as a home-screen app, iOS reports no status bar (a top safe area of 0) and then
    moves the whole page down by it. The page keeps the height this phone reported last time and uses
@@ -100,9 +103,9 @@
 </div>
 
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
-<script src="https://example.test/osmosis-badge.js"></script>
-<script src="https://example.test/osmosis-fit.js" defer></script>
-<script src="https://example.test/osmosis-sheet.js" defer></script>
+<script>document.write('<script src="' + osmosisRoot + '/osmosis-badge.js"><\/script>');</script>
+<script>(function () { var s = document.createElement('script'); s.src = osmosisRoot + '/osmosis-fit.js'; s.defer = true; document.head.appendChild(s); })();</script>
+<script>(function () { var s = document.createElement('script'); s.src = osmosisRoot + '/osmosis-sheet.js'; s.defer = true; document.head.appendChild(s); })();</script>
 <script>
   // iOS only applies :active (the pressed look) once some touch listener exists.
   document.addEventListener('touchstart', function () {}, { passive: true });
@@ -139,7 +142,7 @@
   var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>';
   var BOX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   // A link out of the app opens in the browser. The iPhone's home-screen app would open it in its own little viewer
-  // instead, so there it is handed to Chrome (the same as Cart's links).
+  // instead, so there it is handed to Chrome.
   var HOME_APP = (navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches)
     && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
   var WEB = /^https?:\/\/[^\s\/]+\.[^\s]+$/i;

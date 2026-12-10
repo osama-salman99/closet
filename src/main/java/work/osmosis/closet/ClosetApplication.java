@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * closet.example.test: try outfits on a look-alike before wearing or buying them.
+ * Closet: try outfits on a look-alike before wearing or buying them.
  *
  * <p>The owner's "twin" is an AI picture of someone with their build and looks. Each look is that same
  * picture, standing in a real-looking place, with only the clothes changed to the garments picked from

@@ -1,8 +1,6 @@
 package work.osmosis.closet;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -27,8 +25,7 @@ import work.osmosis.closet.domain.TwinPicture;
 import work.osmosis.closet.domain.TwinPictureRepository;
 
 /**
- * What an empty Closet starts with: three places to stand in, and the five pieces the idea began with
- * (a sweater on order, shoes already owned, and three pieces being considered).
+ * What an empty Closet starts with: three places to stand in, and an empty wardrobe.
  *
  * <p>Closet has one twin, the owner's. It is made on the server beforehand and left as a {@code .jpg} in
  * {@code <data-dir>/twin-inbox}; a new one there replaces the twin, and every other twin is removed with its looks.
@@ -72,18 +69,6 @@ public class Starter implements ApplicationRunner {
             places.save(new Place("Evening", "on a city street at dusk outside a cosy restaurant with warm lit windows and string lights", 2));
         }
         takePlaceInbox();
-        if (garments.count() == 0) {
-            add("top", "Striped sweater", "owned", "Example Shop", null,
-                    "navy and white striped cotton sweater", "striped-sweater", true, 0);
-            add("top", "Grey hoodie", "ordered", "Example Shop", "\u20ac35.00",
-                    "light grey cotton hoodie", "grey-hoodie", true, 1);
-            add("bottom", "Black jeans", "wish", "Example Shop", "\u20ac59.00",
-                    "black slim denim jeans", "black-jeans", true, 2);
-            add("bottom", "Chinos", "wish", "Example Shop", "\u20ac45.00",
-                    "beige cotton chinos with a straight leg", "chinos", true, 3);
-            add("shoes", "White sneakers", "wish", null, null,
-                    "white leather low-top sneakers with white laces", "white-sneakers", false, 4);
-        }
     }
 
     /**
@@ -201,27 +186,4 @@ public class Starter implements ApplicationRunner {
 
     private static final String OLD_TWIN_WORDS = "twin-words";
 
-    private void add(String slot, String name, String state, String shop, String price, String words, String seed,
-            boolean hasRef, int position) {
-        Garment g = new Garment(slot, name, state, words);
-        g.setShop(shop);
-        g.setPrice(price);
-        g.setPosition(position);
-        g.setCard(pictures.save(seed("seed/" + seed + "-card.jpg"), "jpg"));
-        if (hasRef) {
-            g.setRef(pictures.save(seed("seed/" + seed + "-ref.jpg"), "jpg"));
-        }
-        garments.save(g);
-    }
-
-    private static byte[] seed(String path) {
-        try (InputStream in = Starter.class.getClassLoader().getResourceAsStream(path)) {
-            if (in == null) {
-                throw new IllegalStateException("missing " + path);
-            }
-            return in.readAllBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
 }

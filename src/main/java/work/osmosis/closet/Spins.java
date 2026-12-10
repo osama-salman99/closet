@@ -29,7 +29,7 @@ import work.osmosis.closet.domain.SettingRepository;
 
 /**
  * The spin: a short clip of a finished look turning round once, so it can be seen from every side. Unlike the
- * pictures this costs money (the owner's own Google key, about 35 cents a clip), so the page asks first, a look
+ * pictures this costs money (your own Google key, about 35 cents a clip), so the page asks first, a look
  * gets one clip and keeps it, and no more than a handful are made in a day whatever is tapped.
  * A clip takes about half a minute: it is made in the background and the page asks until it is there.
  */

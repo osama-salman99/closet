@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** The talk with Google's video service, against a stand-in that answers as the real one did on 2026-11-30. */
+/** The talk with Google's video service, against a stand-in that answers as the real one did. */
 class GeminiSpinMakerTest {
 
     private HttpServer google;

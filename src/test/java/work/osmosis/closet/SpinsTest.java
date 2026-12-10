@@ -49,6 +49,7 @@ class SpinsTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired Starter starter;
+    @Autowired TestWardrobe wardrobe;
     @Autowired FakePictureMaker cloudflare;
     @Autowired TwinPictureRepository twins;
     @Autowired Pictures pictures;
@@ -64,6 +65,7 @@ class SpinsTest {
             jdbc.update("DELETE FROM " + table);
         }
         starter.run(new DefaultApplicationArguments());
+        wardrobe.run(null);
         cloudflare.reset();
         google.reset();
     }

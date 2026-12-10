@@ -18,7 +18,7 @@ import work.osmosis.closet.domain.SettingRepository;
  * how many looks are left before anyone finds out the hard way.
  *
  * <p>Cloudflare says the new day starts at midnight UTC, but the allowance does not come back on the dot: on
- * 2026-12-01 it was still refusing at 01:02 UTC and made pictures again at 01:04. So the app does not promise a
+ * one day it was still refusing at 01:02 UTC and made pictures again at 01:04. So the app does not promise a
  * time it cannot know. From the first refusal on, no look is tried; {@link Refill} asks Cloudflare again by itself
  * every few minutes (a refusal costs nothing) until a picture is made, and the time of day the allowance came back
  * is remembered and is what the page promises the next time.

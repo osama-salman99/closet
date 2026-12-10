@@ -69,7 +69,7 @@ public class ApiController {
         return state(null);
     }
 
-    /** The page's token for changes, as the fleet's pages ask for it. */
+    /** The page's token for changes. */
     @GetMapping("/api/csrf")
     @RequiresPrivilege("closet:*")
     public Map<String, String> csrf(CsrfToken token) {

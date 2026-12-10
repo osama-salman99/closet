@@ -52,6 +52,7 @@ class ApiTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired Starter starter;
+    @Autowired TestWardrobe wardrobe;
     @Autowired FakePictureMaker cloudflare;
     @Autowired TwinPictureRepository twins;
     @Autowired Pictures pictures;
@@ -62,13 +63,14 @@ class ApiTest {
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
 
-    /** Every test starts as the app's first start does: empty tables, then the starter wardrobe and places. */
+    /** Every test starts as the app's first start does: empty tables, then the starter places and the tests' wardrobe. */
     @BeforeEach
     void fresh() {
         for (String table : new String[] {"look", "twin_picture", "garment", "place", "day_use", "setting"}) {
             jdbc.update("DELETE FROM " + table);
         }
         starter.run(new DefaultApplicationArguments());
+        wardrobe.run(null);
         cloudflare.reset();
         allowance.clock(Clock.systemUTC());
     }
@@ -124,7 +126,7 @@ class ApiTest {
                 .andExpect(header().string("Content-Type", "image/jpeg"))
                 .andExpect(header().string("Cache-Control", "max-age=31536000, private, immutable"))
                 .andReturn().getResponse().getContentAsByteArray();
-        assertThat(jpeg.length).isGreaterThan(5000);
+        assertThat(jpeg).startsWith((byte) 0xFF, (byte) 0xD8).hasSizeGreaterThan(1000);
         mvc.perform(get("/pictures/00000000-0000-0000-0000-000000000000.jpg").cookie(OWNER)).andExpect(status().isNotFound());
     }
 
@@ -149,6 +151,7 @@ class ApiTest {
         mvc.perform(change(post("/api/looks"), wear(s, "Striped sweater", "Black jeans", "Street"))).andExpect(status().isOk());
         jdbc.update("UPDATE setting SET setting_value = '1' WHERE name = 'base-style'");
         starter.run(new DefaultApplicationArguments());
+        wardrobe.run(null);
         cloudflare.reset();
         String after = state();
         assertThat((Object) JsonPath.read(after, "$.places[0].file")).isNull();
@@ -157,6 +160,7 @@ class ApiTest {
         assertThat(cloudflare.asked.get(0).prompt()).contains("Relight the person to match the scene");
         // Started again with nothing new: the places just drawn stay.
         starter.run(new DefaultApplicationArguments());
+        wardrobe.run(null);
         assertThat((String) JsonPath.read(state(), "$.places[0].file")).isNotBlank();
     }
 
