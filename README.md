@@ -1,12 +1,28 @@
 # Closet
 
 Try outfits on a look-alike before wearing or buying them. It runs at `closet.<your domain>`, behind the sign-in
-of [auth-core](https://github.com/osama-salman99/auth-core).
+of [auth-core](https://github.com/<owner>/auth-core).
 
 The **twin** is an AI picture of someone with their build and looks, drawn from a written description
 (no photo of the owner ever leaves the server). A **look** is the twin standing in a place, wearing the pieces
 picked from the wardrobe. Every look in a place starts from the same picture of the twin there and changes only
 the clothes, so two looks compare like two photos taken a minute apart.
+
+## What it does
+
+- Keeps a wardrobe of tops, bottoms, shoes and coats, each marked owned, ordered or a wish, added from a photo or a
+  shop's link.
+- Draws the twin wearing any mix of pieces in a place (street, office, evening), all from the same base picture.
+- Puts two looks side by side, and shows what the wished-for pieces of an outfit cost together.
+- Optionally turns a look into a short spinning clip (the one paid part).
+- Shows how many free pictures and clips are left today.
+
+## How it works
+
+A Spring Boot service (Java 25) with a plain web page, PostgreSQL for the wardrobe and looks, and picture files on
+disk. Pictures are drawn by an image model on your own Cloudflare account through a small Worker; spin clips come
+from Google's video model on your own key. Shop pages are fetched with `curl`. Every login is checked with the
+sign-in service (osmosis-auth). The details follow.
 
 ## How a picture is made
 
@@ -14,7 +30,7 @@ the clothes, so two looks compare like two photos taken a minute apart.
   `cloudflare/worker.js`: an account's API token may not call the models itself. `cloudflare/deploy.sh` uploads it
   and writes its address and token into Closet's settings file (its top says which settings it reads).
 - Cloudflare gives 10,000 "neurons" of model use a day for free, counted from midnight UTC, and refuses more
-  after that: nothing is ever charged. A look costs about 110, so roughly 80 looks a day. The page shows what is left.
+  after that: nothing is ever charged. A look costs about 116, so roughly 86 looks a day. The page shows what is left.
 - The words sent are in `ai/Prompts.java`. The small model follows a garment's *words* for its colour more than
   its picture, so each garment's words name its colours plainly.
 
@@ -76,7 +92,9 @@ picture, and Closet does not draw over it. A new Closet starts with those three 
 
 Java 25 and Spring Boot 4, with auth-core and version-core as submodules (`git clone --recurse-submodules`), and
 `curl` on the server. Build with `./gradlew clean build --parallel`; the tests use an in-memory database and a
-stand-in for Cloudflare.
+stand-in for Cloudflare. To start it, give it a PostgreSQL database and the settings below, then run
+`java -jar build/libs/closet-1.0.0.jar`. Signing in needs osmosis-auth running too; its README shows how to run the
+sign-in and the apps on one machine.
 
 Settings, as environment variables:
 
@@ -88,7 +106,13 @@ Settings, as environment variables:
 | `CLOSET_DATA_DIR` | Where pictures and the inboxes live (default `./data`) |
 | `CLOSET_AI_URL`, `CLOSET_AI_TOKEN` | The Worker's address and token (`cloudflare/deploy.sh` makes both) |
 | `GEMINI_API_KEY` | Optional: Google AI Studio key for the paid spin clips |
+| `CLOSET_SPIN_PRICE` | The price the Spin button shows (default `$0.35`) |
+| `OSMOSIS_AUTH_URL` | Optional: where the sign-in page is, when not at `https://auth.<domain>/` |
 | `CLOSET_TWIN_KEEP` | What of the twin every picture keeps (default `face, hair, body`; add what they always wear) |
 
 The app listens on 127.0.0.1:8320 with its health check on 8321; put a web server with TLS in front.
 Pushes to `master` build a release.
+
+## Licence
+
+MIT, see LICENSE.
