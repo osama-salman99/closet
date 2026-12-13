@@ -35,11 +35,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import work.osmosis.closet.ai.PictureMaker;
 
 /** The wardrobe: a piece added from a photo of it, changed, worn and taken out again. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "closet.data-dir=build/test-data-garments"
@@ -47,6 +49,18 @@ import work.osmosis.closet.ai.PictureMaker;
 @AutoConfigureMockMvc
 @Import(FakePictureMaker.Config.class)
 class GarmentsTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start("test-signing-key");
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;

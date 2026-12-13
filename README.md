@@ -83,8 +83,6 @@ Settings, as environment variables:
 | Setting | What it is |
 |---|---|
 | `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` |
-| `ADMIN_USERNAME` | The owner's login name |
-| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
 | `CLOSET_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/closet`) |
 | `CLOSET_DB_USER`, `CLOSET_DB_PASSWORD` | Its login (user default `closet`) |
 | `CLOSET_DATA_DIR` | Where pictures and the inboxes live (default `./data`) |

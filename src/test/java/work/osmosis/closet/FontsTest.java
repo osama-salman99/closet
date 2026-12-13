@@ -16,16 +16,30 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /** The page loads its font from here, never from Google, and the font file may be kept for a year. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + FontsTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "closet.data-dir=build/test-data-fonts"
 })
 @AutoConfigureMockMvc
 class FontsTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(FontsTest.KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     static final String KEY = "fonts-test-signing-key-0123456789";
 

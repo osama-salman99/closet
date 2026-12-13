@@ -31,12 +31,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Who gets in: the owner everywhere, a guest of another app nowhere (the "no access" page, never the
- * login), a closet:view user sees the closet and its pictures but makes and changes nothing, and the icons
- * stay public. Each test uses its own guest name, because the wall remembers the sign-in service's answer for 15 seconds.
+ * Who gets in: the owner (whoever the sign-in service, faked here, says is the owner) everywhere, a guest of another
+ * app nowhere (the "no access" page, never the login), a closet:view user sees the closet and its pictures but makes
+ * and changes nothing, a cookie the sign-in service refuses goes to the login, and the icons stay public. Each test
+ * uses its own guest name, because the wall remembers the sign-in service's answer for 15 seconds.
  */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + AccessTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "closet.data-dir=build/test-data-access"
@@ -46,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AccessTest {
 
     static final String KEY = "access-test-key";
-    static final FakeAuthServer AUTH = FakeAuthServer.start();
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
 
     @DynamicPropertySource
     static void lookup(DynamicPropertyRegistry registry) {
@@ -100,7 +100,7 @@ class AccessTest {
     }
 
     @Test
-    void theOwnerGetsEverythingWithoutAskingOsmosisAuth() throws Exception {
+    void theOwnerGetsEverything() throws Exception {
         mvc.perform(page("/", owner())).andExpect(status().isOk());
         mvc.perform(page("/index.html", owner())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Closet</title>")));
@@ -109,7 +109,21 @@ class AccessTest {
         }
         mvc.perform(change(delete("/api/looks/999999"), owner(), "")).andExpect(status().isOk());
         assertThat(state()).contains("\"places\":[{");
-        assertThat(AUTH.hits("owner")).isZero();
+        // The sign-in service said who the owner is; the app holds no key to tell by itself.
+        assertThat(AUTH.hits("owner")).isPositive();
+    }
+
+    @Test
+    void aCookieTheSignInServiceRefusesGoesToTheLogin() throws Exception {
+        // An owner's cookie signed with some other key: the sign-in service answers 401, as for a forged cookie.
+        Cookie forged = new Cookie(SsoCookie.NAME, TestCookies.v1("not-the-sign-in-key", "owner", TestCookies.inAnHour()));
+        // A guest signed out everywhere: a fresh sign-in, never the "no access" page.
+        AUTH.unauthorized("signed-out-guest");
+        for (Cookie c : new Cookie[] {forged, guest("signed-out-guest")}) {
+            mvc.perform(page("/", c))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Location", startsWith("https://auth.example.test/?next=")));
+        }
     }
 
     @Test

@@ -25,7 +25,6 @@ import work.osmosis.closet.domain.TwinPictureRepository;
  * A picture of the twin standing in a place is handed over the same way, in a folder beside it.
  */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=inbox-test-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "closet.data-dir=build/test-data-inbox"

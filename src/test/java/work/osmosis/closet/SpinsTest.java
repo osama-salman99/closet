@@ -33,11 +33,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import work.osmosis.closet.ai.SpinMaker;
 
 /** The spin: asked for once per look, made in the background, kept with the look, and never more than a few a day. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "closet.data-dir=build/test-data-spins"
@@ -45,6 +47,18 @@ import work.osmosis.closet.ai.SpinMaker;
 @AutoConfigureMockMvc
 @Import({FakePictureMaker.Config.class, FakeSpinMaker.Config.class})
 class SpinsTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start("test-signing-key");
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
