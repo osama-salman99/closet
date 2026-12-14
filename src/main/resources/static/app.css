@@ -402,7 +402,7 @@ a.shop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; bord
    The mirror takes the height that is left; under it the outfit as five tiles (what is picked for each slot, and the
    place) and the open tile's row, all in the thumb's half of the screen, so picking never scrolls the mirror away. */
 .tabs { display: none; }
-@media (max-width: 719.98px) {
+@media (max-width: 719.98px), (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
     /* The room ends above the home bar and above the version tag's corner: a tap in the bottom-left 62pt square of the
        screen belongs to the tag, so nothing of the room may reach into it. */
     #pages { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
@@ -626,8 +626,8 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
 
 /* ── Tablets and computers: the room uses the width instead of one phone column in the middle ──
-   By width only, never by how the screen is turned. Under 720px nothing here applies. */
-@media (min-width: 720px) {
+   Under 720px nothing here applies, nor on a phone held sideways, which has its own rules at the end. */
+@media (min-width: 720px) and (min-height: 480.02px), (min-width: 1000.02px) {
     .wrap { max-width: 1040px; }
     #room { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px; align-items: start; }
     #room .stage { position: sticky; top: 0; }
@@ -645,7 +645,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .rail { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; }
 }
 /* A short, wide window: the mirror never grows taller than the room it has, and stays beside its looks. */
-@media (min-width: 720px) {
+@media (min-width: 720px) and (min-height: 480.02px), (min-width: 1000.02px) {
     .mirror { width: 100%; max-width: calc(min(100vh / var(--z) - 180px, 760px) * 3 / 4); justify-self: end; }
 }
 
@@ -662,3 +662,112 @@ html { --z: 1; }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
 @media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
 @media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
+
+/* ── A tablet held sideways ── the mirror starts on the name's line and is as tall as the window; the clothes take the rest. */
+@media (min-width: 1120px) and (max-width: 1399.98px) and (min-height: 600px) {
+    #room { grid-template-columns: auto minmax(0, 1fr); gap: 32px; }
+    .stage { grid-template-columns: auto 84px; }
+    .mirror { width: calc((100vh - 118px - env(safe-area-inset-bottom)) * 3 / 4); max-width: 540px; justify-self: start; }
+    #pages { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+}
+
+/* Two looks compared on a wide window: each stands whole in its own shape, the looks to choose from under their middle,
+   clear of the version tag's corner. */
+@media (min-width: 1120px) {
+    .cpanes { display: flex; justify-content: center; gap: 14px; }
+    .cpane { flex: 0 1 auto; height: 100%; aspect-ratio: 3 / 4; }
+    .cstrip { justify-content: safe center; }
+}
+
+/* ── A phone on its side ──
+   Held in two hands and used with the right thumb, which turns around the lower right corner. The mirror stands on the
+   left, as tall as the screen; everything to choose from stands right of it: the open row of clothes over the mirror's
+   buttons (the lit one nearest the thumb), then the five tiles and the looks as two upright strips at the edge. Nothing
+   scrolls but the rows themselves. The limits keep out an upright phone and a tablet with its keyboard open. Last in the
+   file, so it wins over the rules above. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+    :root { --sh: 100dvh; --foot: max(12px, env(safe-area-inset-bottom)); --edge: max(16px, env(safe-area-inset-right));
+        --mh: calc(var(--sh) - 10px - var(--foot)); --mw: calc(var(--mh) * .75); --strips: 136px; }
+    /* 44px on the left where there is no notch: the version tag's strip. */
+    .wrap { max-width: none; padding: 0 var(--edge) 0 max(44px, env(safe-area-inset-left)); }
+    /* The bar gives its height to the room: the name and what is left today lie over the clothes, a problem over the mirror's foot. */
+    .bar, html.ios-app .bar { position: absolute; inset: 10px var(--edge) var(--foot) max(44px, env(safe-area-inset-left)); padding: 0; pointer-events: none; }
+    .bar > * { pointer-events: auto; }
+    .barline { position: absolute; top: 0; left: calc(var(--mw) + 14px); right: calc(var(--strips) + 10px); min-height: 44px; }
+    h1 { font-size: 23px; }
+    .free { margin-right: 0; padding: 0; font-size: 13px; gap: 6px; white-space: nowrap; }
+    .free .cell { width: 26px; }
+    .bar .notice { position: absolute; left: 10px; bottom: 10px; width: calc(var(--mw) - 20px); margin: 0; background: color-mix(in srgb, var(--ember) 22%, var(--night)); }
+
+    #pages { padding: 10px calc(50vw - 50%) var(--foot); overflow: hidden; -webkit-mask: none; mask: none; }
+    #room { position: relative; height: 100%; min-height: 0; display: grid; gap: 8px 10px;
+        grid-template-columns: calc(var(--mw) + 4px) minmax(0, 1fr) 58px 60px; grid-template-rows: 36px minmax(0, 1fr) 48px;
+        grid-template-areas: ". . tabs looks" ". shelf tabs looks" ". acts tabs looks"; }
+    .stage, .pick { display: contents; }
+
+    /* The mirror's glass is drawn by the room and its pictures lie on it; what is left of the mirror itself is the row of its buttons. */
+    #room::before { content: ''; position: absolute; left: 0; top: 0; width: var(--mw); height: var(--mh); border-radius: 22px; border: 1px solid var(--glass-edge);
+        background: var(--glass); box-shadow: 0 18px 40px -18px var(--shadow); box-sizing: border-box; }
+    .mirror { grid-area: acts; position: static; width: auto; max-width: none; aspect-ratio: auto; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none;
+        display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .mirror > img, .mirror > .zoom, .mirror > .veil { inset: auto; left: 0; top: 0; width: var(--mw); height: var(--mh); border-radius: 22px; }
+    .mirror > video.clip { left: calc(var(--mw) * .125); width: calc(var(--mw) * .75); height: var(--mh); }
+    .mirror > .ctl { position: static; inset: auto; flex: none; height: 48px; border-radius: 24px; border-color: rgba(var(--lift), .13); background: rgba(var(--lift), .08); color: var(--text); white-space: nowrap; }
+    .mirror > .ctl.off { position: absolute; right: calc(var(--strips) + 10px); bottom: 0; }
+    .mirror > .cost { position: relative; inset: auto; margin-right: auto; }
+    .mirror > .cost::after { inset: 0 -3px; }
+    /* A longer answer (Forget, a spin's price) takes the bag's place; the longest stands on two lines. */
+    .mirror:has(> .sure) > .cost { padding: 0 9px; }
+    .mirror:has(> .sure) > .cost svg { display: none; }
+    .mirror > .spin:disabled, .mirror > .wear:disabled { max-width: 118px; padding: 0 12px; white-space: normal; font-size: 13px; line-height: 1.2; text-align: left; opacity: 1; color: var(--soft); }
+    .mirror > .cmp { width: 48px; }
+    .mirror > .forget { min-width: 48px; }
+    .mirror > .spin { padding: 0 16px 0 12px; }
+    .mirror > .forget.sure { background: var(--ember); border-color: transparent; color: #1E0802; }
+    .mirror > .spin.sure, .mirror > .wear:not(:disabled) { background: var(--gold); border-color: transparent; color: #1F1508; }
+    .mirror > .spin[aria-pressed="true"] { background: var(--text); border-color: transparent; color: var(--night); }
+    .mirror > .cost:focus-visible, .mirror > .cmp:focus-visible, .mirror > .forget:focus-visible, .mirror > .spin:focus-visible, .mirror > .wear:focus-visible { outline-color: var(--gold); }
+
+    .looks { grid-area: looks; align-self: stretch; height: auto; min-height: 0; }
+    .tabs { grid-area: tabs; margin: 0; grid-template-columns: none; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+    .tab { gap: 3px; font-size: 11px; }
+    .tab .th { flex: 1; min-height: 0; height: auto; border-radius: 12px; }
+    .shelf { grid-area: shelf; margin: 0; min-height: 0; }
+    .shelf .row { --gutter-left: 3px; --gutter-right: 3px; margin: 0 -3px; min-height: 0; justify-content: flex-end; }
+    .rail { padding-bottom: 0; }
+    /* As large as the height allows, over its name and its shop. */
+    .piece { width: clamp(96px, calc(var(--mh) - 200px), 136px); }
+    .shelf .places { padding: 8px 0 0; }
+
+    /* ── The sheets ── the shared sheet stands them up against the right edge (osmosis-sheet-side); here their buttons
+       come down to the thumb, and back up beside the title while the keyboard is open. */
+    .sheet.osmosis-sheet-side { border-radius: 26px 0 0 26px; box-shadow: -10px 0 40px -10px rgba(0, 0, 0, .4); }
+    .osmosis-sheet-side .grip { padding: 2px var(--edge) 0 18px; }
+    .osmosis-sheet-side .grab { display: none; }
+    .osmosis-sheet-side .stop { min-height: 44px; }
+    .osmosis-sheet-side .body { padding: 4px var(--edge) 12px 18px; }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) .body { margin-bottom: calc(56px + var(--foot)); }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) .stop h3 { text-align: left; }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) .tb { position: absolute; right: var(--edge); bottom: var(--foot); min-width: 92px; height: 48px; padding: 0 18px; border-radius: 16px;
+        border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .06); text-align: center; font-size: 16px; }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) button.tb.r { background: var(--gold); border-color: transparent; color: #1F1508; }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) .tb.l { right: calc(var(--edge) + 100px); }
+    .osmosis-sheet-side:not(.osmosis-sheet-keys) span.tb { display: none; }
+
+    /* Two looks beside each other, whole, with the looks to choose from and Done at the thumb's side. */
+    .compare { display: grid; gap: 8px 14px; padding: 10px var(--edge) var(--foot) max(16px, env(safe-area-inset-left));
+        grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: 44px minmax(0, 1fr) 48px; grid-template-areas: "panes name" "panes strip" "panes done"; }
+    .chead { display: contents; }
+    .chead h3 { grid-area: name; align-self: center; }
+    .chead .tb { grid-area: done; min-height: 48px; border-radius: 16px; background: rgba(255, 255, 255, .1); text-align: center; }
+    .cpanes { grid-area: panes; display: flex; justify-content: center; }
+    .cpane { flex: 0 1 auto; height: 100%; aspect-ratio: 3 / 4; }
+    .cstrip { grid-area: strip; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; overscroll-behavior: contain; }
+}
+/* As a home-screen app the page is as tall as 100vh (see the standalone rules above), so the mirror is too. */
+@media (display-mode: standalone) and (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) { :root { --sh: 100vh; } }
+/* A narrower phone: a smaller mirror, or the clothes beside it would have no room. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) and (max-width: 760px) {
+    :root { --mh: min(calc(var(--sh) - 10px - var(--foot)), 250px); }
+    .free .cell { display: none; }
+}
