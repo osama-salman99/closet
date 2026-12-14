@@ -551,7 +551,8 @@ button.shot:active { transform: scale(.97); transition-duration: 90ms; }
 .btn.danger.sure { background: var(--ember); border-color: transparent; color: #1E0802; font-weight: 800; }
 
 /* ── A look, as large as the screen allows; a tap anywhere puts it back ── */
-.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(10, 8, 5, .94); cursor: zoom-out;
+/* One row and one column no larger than the screen, or a wide window cut the look off at the knees. */
+.viewer { position: fixed; inset: 0; z-index: 60; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 12px; border: 0; background: rgba(10, 8, 5, .94); cursor: zoom-out;
     animation: closet-fade 200ms ease-out; }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; display: block; }
 /* Two looks side by side over the whole screen, the strip of looks below to choose them. On <html>: the body is
