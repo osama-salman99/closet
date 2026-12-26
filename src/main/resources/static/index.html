@@ -7,7 +7,7 @@
 <title>Closet</title>
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
-<style>html{background:#13100C}@media (prefers-color-scheme: light){html{background:#F3EFE8}}</style>
+<style>html{background:#13100C}@media (prefers-color-scheme: light){html{background:#E8E1D5}}</style>
 <!-- The closet is asked for first, while the opening script and the stylesheets are still on their way. The start-up
      code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/closet', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
@@ -49,7 +49,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   look();
 })();
 </script>
-<meta name="theme-color" content="#F3EFE8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#E8E1D5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#13100C" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -86,17 +86,17 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       <div class="stage">
         <div class="mirror" id="mirror">
           <button class="zoom" id="zoom" type="button" aria-label="Show this look larger" hidden></button>
-          <button class="cost ctl off" id="cost" type="button"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cost-text"></span></button>
-          <div class="veil" id="veil" hidden><b id="veil-text" role="status" aria-live="polite"></b></div>
-          <button class="forget ctl off" id="forget" type="button" aria-label="Forget this look"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
-          <button class="cmp ctl off" id="cmp" type="button" aria-label="Compare two looks"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
-          <button class="spin ctl off" id="spin" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="spin-text">Spin</span></button>
+          <button class="cost mbtn ctl off" id="cost" type="button"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cost-text"></span></button>
+          <div class="veil off" id="veil"><b id="veil-text" role="status" aria-live="polite"></b></div>
+          <button class="forget mbtn ctl off" id="forget" type="button" aria-label="Forget this look"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="forget-text" hidden>Forget</span></button>
+          <button class="cmp mbtn ctl off" id="cmp" type="button" aria-label="Compare two looks"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4.5" width="7" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
+          <button class="spin mbtn ctl off" id="spin" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 12c0-2.2 3.8-4 8.5-4s8.5 1.8 8.5 4-3.8 4-8.5 4c-.9 0-1.8-.07-2.6-.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 13.3 9.4 15.8l2.9 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="spin-text">Spin</span></button>
           <!-- The one lit button: it stands in Spin's corner until the picked outfit has been made. -->
-          <button class="wear ctl off" id="wear" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.8 7a2.2 2.2 0 1 1 3.5 1.8c-.8.6-1.3 1-1.3 2M12 10.8l8.2 5.2a1.3 1.3 0 0 1-.7 2.4h-15a1.3 1.3 0 0 1-.7-2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="wear-text">Wear it</span></button>
+          <button class="wear mbtn ctl off" id="wear" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.8 7a2.2 2.2 0 1 1 3.5 1.8c-.8.6-1.3 1-1.3 2M12 10.8l8.2 5.2a1.3 1.3 0 0 1-.7 2.4h-15a1.3 1.3 0 0 1-.7-2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="wear-text">Wear it</span></button>
         </div>
-        <div class="looks" id="looks" role="group" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:14px;flex:none"></i></span></div>
+        <div class="looks" id="looks" role="group" aria-label="Looks made so far"><!-- Faint shapes until the closet arrives. --><span class="ghost" aria-hidden="true"><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:12px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:12px;flex:none"></i><i class="g" style="--h:auto;aspect-ratio:3/4;border-radius:12px;flex:none"></i></span></div>
       </div>
-      <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--h:66px;border-radius:14px;margin-top:12px"></i><i class="g" style="--h:176px;border-radius:16px;margin-top:12px"></i></span></div>
+      <div class="pick" id="pick"><span class="ghost" aria-hidden="true"><i class="g" style="--h:66px;border-radius:12px"></i><i class="g" style="--h:173px;border-radius:12px;margin:13px 0 12px"></i></span></div>
     </section>
 
   </main>
@@ -366,6 +366,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     return e;
   }
   function picture(file, alt) {
+    var kept = spare && spare['/pictures/' + file];
+    if (kept && kept.length) { return kept.pop(); }
     var img = new Image();
     img.alt = alt || '';
     img.decoding = 'async';
@@ -381,11 +383,14 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var mirror = $('mirror');
     if (!file) { mirror.querySelectorAll('img').forEach(function (i) { i.remove(); }); return; }
     var img = picture(file, 'Your twin in this look');
+    swap(mirror, img, function () { return shown === file; });
+  }
+  function swap(box, img, still) {
     var put = function () {
-      if (shown !== file) { return; }
-      var olds = mirror.querySelectorAll('img');
-      mirror.insertBefore(img, mirror.firstChild);
-      olds.forEach(function (o) { o.className = 'old'; setTimeout(function () { o.remove(); }, 300); });
+      if (!still()) { return; }
+      var olds = box.querySelectorAll('img');
+      box.insertBefore(img, box.firstChild);
+      olds.forEach(function (o) { o.className = 'old'; setTimeout(function () { o.remove(); }, 340); });
     };
     if (img.decode) { img.decode().then(put, put); } else { img.onload = put; img.onerror = put; }
   }
@@ -544,11 +549,32 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   var looksDrawn = null, pickDrawn = null;
 
+  // A list about to be drawn again: remembers its pictures (taken over by picture(), so none blinks while it is decoded
+  // anew) and where each item stood. Called once it is drawn: what stayed glides to its new place, what is new fades in.
+  var spare = null;
+  function redrawn(box, items) {
+    var was = {}, first = true;
+    spare = {};
+    box.querySelectorAll('img').forEach(function (i) { var f = i.getAttribute('src'); (spare[f] = spare[f] || []).push(i); });
+    box.querySelectorAll(items).forEach(function (e) { first = false; was[e.dataset.id] = e.getBoundingClientRect(); });
+    return function () {
+      spare = null;
+      if (first || !box.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+      box.querySelectorAll(items).forEach(function (e) {
+        var from = was[e.dataset.id], now = e.getBoundingClientRect();
+        if (!from) { e.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+        var x = from.left - now.left, y = from.top - now.top;
+        if (Math.abs(x) + Math.abs(y) > 1) { e.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      });
+    };
+  }
+
   function drawLooks() {
     var key = JSON.stringify(data.looks.map(function (l) { return [l.id, !!l.spin]; }));
     var box = $('looks');
     if (key !== looksDrawn) {
       looksDrawn = key;
+      var settleLooks = redrawn(box, 'button.look');
       box.textContent = '';
       data.looks.forEach(function (l) {
         var b = el('button', 'look');
@@ -564,6 +590,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       });
       // Until there are a few looks, empty frames say where they will go.
       for (var i = data.looks.length; i < 3; i++) { var blank = el('span', 'look blank'); blank.setAttribute('aria-hidden', 'true'); box.appendChild(blank); }
+      settleLooks();
     }
     var made = madeLook();
     box.querySelectorAll('button.look').forEach(function (b) {
@@ -581,6 +608,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       // The rows keep how far each was scrolled sideways.
       var scrolled = {};
       box.querySelectorAll('.rail').forEach(function (r) { scrolled[r.dataset.slot] = r.scrollLeft; });
+      var settleRows = redrawn(box, '.cell');
       box.textContent = '';
       var tabs = el('div', 'tabs');
       tabs.setAttribute('role', 'group');
@@ -622,6 +650,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
           b.setAttribute('aria-label', g.name + (g.state === 'wish' ? ', wish' + (g.price ? ', ' + g.price : '') : g.state === 'ordered' ? ', ordered' : ''));
           // The picked piece shows a way to change it: a button of its own beside the card's, not inside it.
           var cell = el('div', 'cell');
+          cell.dataset.id = g.id;
           cell.appendChild(b);
           var more = el('button', 'more off');
           more.type = 'button';
@@ -675,6 +704,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       t.setAttribute('aria-pressed', on ? 'true' : 'false');
       var shows = g && g.card ? g.card : 'glyph';
       if (th.dataset.shows !== shows) {
+        // Another piece in the tile fades in; the tiles as first drawn are simply there.
+        th.classList.toggle('fresh', !!th.dataset.shows);
         th.dataset.shows = shows;
         th.textContent = '';
         if (g && g.card) { th.appendChild(picture(g.card, '')); } else { th.innerHTML = GLYPH[slot]; }
@@ -701,6 +732,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    if (settleRows) { settleRows(); }
   }
 
   function tag(kind, icon, text) {
@@ -781,11 +813,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     turn(made);
     var turning = !!made && !!made.turning;
     $('zoom').hidden = !!busy;
-    $('veil').hidden = busy !== 'wear' && !turning;
+    seen($('veil'), busy === 'wear' || turning);
     drawTurning();
     // Spin: plays the look's clip; a look without one can have it made, for a price said before the second tap.
     var spins = data.spins || { ready: false, left: 0, price: '' };
-    var spin = $('spin'), spinSure = Date.now() < spinSureUntil;
+    var spin = $('spin'), spinSure = Date.now() < spinSureUntil, spinWas = spin.offsetWidth;
     seen(spin, !!made && !busy && !turning && (!!made.spin || spins.ready));
     if (made && made.spin) {
       var rolling = playing === made.id && held !== made.id;
@@ -798,11 +830,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       spin.removeAttribute('aria-pressed');
     }
     spin.classList.toggle('sure', spinSure && !(made && made.spin));
-    var forget = $('forget'), sure = Date.now() < sureUntil;
+    if (spinSure) { widen(spin, spinWas); }
+    var forget = $('forget'), sure = Date.now() < sureUntil, forgetWas = forget.offsetWidth;
     seen(forget, !!made && !busy && !turning);
     seen($('cmp'), !busy && data.looks.length > 1);
     forget.classList.toggle('sure', sure);
     $('forget-text').hidden = !sure;
+    if (sure) { widen(forget, forgetWas); }
     var cost = toBuy();
     seen($('cost'), !!cost);
     // Going, it keeps its figure while it fades.
@@ -818,6 +852,12 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       wear.disabled = !twin || none;
       $('wear-text').textContent = !twin ? 'No twin yet' : none ? more() : 'Wear it';
     }
+  }
+  // A mirror button whose words grew (its question, its price) opens towards the left from where it stood.
+  function widen(b, before) {
+    var more = b.offsetWidth - before;
+    if (more < 8 || before < 1 || b.classList.contains('off') || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    b.animate([{ clipPath: 'inset(0 0 0 ' + more + 'px round 12px)' }, { clipPath: 'inset(0 round 12px)' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
   // The mirror's buttons come and go softly: a class, not the hidden attribute, so they can fade.
   function seen(e, on) { e.classList.toggle('off', !on); }
@@ -947,12 +987,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     function draw() {
       pane.forEach(function (b, i) {
         var l = data.looks.filter(function (x) { return x.id === picks[i]; })[0];
-        var img = b.querySelector('img');
-        if (!img || img.dataset.file !== l.file) {
-          b.textContent = '';
-          img = picture(l.file, i ? 'Right look' : 'Left look');
-          img.dataset.file = l.file;
-          b.appendChild(img);
+        if (b.dataset.file !== l.file) {
+          b.dataset.file = l.file;
+          swap(b, picture(l.file, i ? 'Right look' : 'Left look'), function () { return b.dataset.file === l.file; });
         }
         b.classList.toggle('on', i === side);
         b.setAttribute('aria-pressed', i === side ? 'true' : 'false');
@@ -964,9 +1001,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       });
     }
     function close() {
-      if (layer.classList.contains('going')) { return; }
-      layer.classList.add('going');
-      setTimeout(function () { layer.remove(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180);
+      if (!leave(layer)) { return; }
       document.removeEventListener('keydown', esc, true);
       $('cmp').focus({ preventScroll: true });
     }
@@ -976,6 +1011,14 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     draw();
     document.documentElement.appendChild(layer);
     done.focus({ preventScroll: true });
+  }
+
+  // A layer over the whole screen goes the way it came.
+  function leave(layer) {
+    if (layer.classList.contains('going')) { return false; }
+    layer.classList.add('going');
+    setTimeout(function () { layer.remove(); }, 200);
+    return true;
   }
 
   // A look as large as the screen allows; a tap anywhere puts it back. On <html>: the body is clipped short on iOS.
@@ -1001,7 +1044,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       layer.appendChild(el('span', 'glass'));
       turnByHand(layer, function () { return clip; });
     } else { layer.appendChild(picture(shown, 'Your twin in this look')); }
-    layer.addEventListener('click', function () { layer.remove(); $('zoom').focus({ preventScroll: true }); });
+    layer.addEventListener('click', function () { leave(layer); $('zoom').focus({ preventScroll: true }); });
     document.documentElement.appendChild(layer);
     layer.focus({ preventScroll: true });
   }
@@ -1632,7 +1675,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     render();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { var v = document.querySelector('.viewer'); if (v) { v.click(); } }
+    if (e.key === 'Escape') { var v = document.querySelector('.viewer:not(.going)'); if (v) { v.click(); } }
   });
   // Coming back to the app: what is left today, and anything made elsewhere, may have changed.
   document.addEventListener('visibilitychange', function () {
