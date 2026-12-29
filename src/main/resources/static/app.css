@@ -4,6 +4,12 @@
    own: the wood of a clothes hanger, with paler and deeper lights beside it so the field
    reads as light rather than a flat wash. It follows the phone: night when the system
    is dark, a pale morning when it is light, with the same glass and the same light. */
+/* What the phone keeps clear at its sides (the camera, held sideways). Upright that is nothing, but just after the
+   phone is turned back iOS still reports it, and the cards then stayed that much too narrow. So it only counts
+   sideways: use these two, never env(safe-area-inset-left) or -right directly. */
+:root { --safe-left: env(safe-area-inset-left); --safe-right: env(safe-area-inset-right); }
+@media (orientation: portrait) { :root { --safe-left: 0px; --safe-right: 0px; } }
+
 :root {
     color-scheme: light dark;
     /* Three surfaces, each a visible step: the page, a card on it, and what is raised over both (sheets). */
@@ -138,7 +144,7 @@ body {
     z-index: 1;
     max-width: 760px;
     margin: 0 auto;
-    padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+    padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
     /* The window itself never scrolls: the bar stays put and only the room under it moves. */
     height: 100vh;
     display: flex;
@@ -342,7 +348,7 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 /* What to wear: one row a slot, each scrolling sideways on its own. */
 /* A row runs from one screen edge to the other, so its pieces scroll off under the edge; its own gutter keeps the
    first piece and the label in line with everything else. */
-.row { --gutter-left: calc(16px + env(safe-area-inset-left)); --gutter-right: calc(16px + env(safe-area-inset-right)); margin: 0 calc(-1 * var(--gutter-right)) 0 calc(-1 * var(--gutter-left)); }
+.row { --gutter-left: calc(16px + var(--safe-left)); --gutter-right: calc(16px + var(--safe-right)); margin: 0 calc(-1 * var(--gutter-right)) 0 calc(-1 * var(--gutter-left)); }
 .row h2 { margin-left: var(--gutter-left); margin-right: var(--gutter-right); }
 /* flex-start: a button stretched taller than its content would centre it, and the pictures would stand at different heights. */
 .rail { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
@@ -585,7 +591,7 @@ button.shot:active { transform: scale(.97); transition-duration: var(--press); }
    clipped short on iOS. */
 .compare { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 12px; background: #100D09; color: #F6F2EA;
     font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, var(--safe-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, var(--safe-left));
     animation: closet-layer var(--panel) var(--ease); }
 @keyframes closet-layer { from { opacity: 0; transform: scale(.96); } }
 @media (display-mode: standalone) { .compare { position: absolute; height: 100vh; } }
@@ -707,12 +713,12 @@ html { --z: 1; }
    scrolls but the rows themselves. The limits keep out an upright phone and a tablet with its keyboard open. Last in the
    file, so it wins over the rules above. */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
-    :root { --sh: 100dvh; --foot: max(12px, env(safe-area-inset-bottom)); --edge: max(16px, env(safe-area-inset-right));
+    :root { --sh: 100dvh; --foot: max(12px, env(safe-area-inset-bottom)); --edge: max(16px, var(--safe-right));
         --mh: calc(var(--sh) - 10px - var(--foot)); --mw: calc(var(--mh) * .75); --strips: 136px; }
     /* 44px on the left where there is no notch: the version tag's strip. */
-    .wrap { max-width: none; padding: 0 var(--edge) 0 max(44px, env(safe-area-inset-left)); }
+    .wrap { max-width: none; padding: 0 var(--edge) 0 max(44px, var(--safe-left)); }
     /* The bar gives its height to the room: the name and what is left today lie over the clothes, a problem over the mirror's foot. */
-    .bar, html.ios-app .bar { position: absolute; inset: 10px var(--edge) var(--foot) max(44px, env(safe-area-inset-left)); padding: 0; pointer-events: none; }
+    .bar, html.ios-app .bar { position: absolute; inset: 10px var(--edge) var(--foot) max(44px, var(--safe-left)); padding: 0; pointer-events: none; }
     .bar > * { pointer-events: auto; }
     .barline { position: absolute; top: 0; left: calc(var(--mw) + 14px); right: calc(var(--strips) + 10px); min-height: 44px; }
     .pick { --tile: var(--tile-on-page); }
@@ -773,7 +779,7 @@ html { --z: 1; }
     .osmosis-sheet-side:not(.osmosis-sheet-keys) span.tb { display: none; }
 
     /* Two looks beside each other, whole, with the looks to choose from and Done at the thumb's side. */
-    .compare { display: grid; gap: 8px 14px; padding: 10px var(--edge) var(--foot) max(16px, env(safe-area-inset-left));
+    .compare { display: grid; gap: 8px 14px; padding: 10px var(--edge) var(--foot) max(16px, var(--safe-left));
         grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: 44px minmax(0, 1fr) 48px; grid-template-areas: "panes name" "panes strip" "panes done"; }
     .chead { display: contents; }
     .chead h3 { grid-area: name; align-self: center; }
