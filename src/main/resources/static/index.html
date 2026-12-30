@@ -549,6 +549,37 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   var looksDrawn = null, pickDrawn = null;
 
+  // Moves, fades or uncovers a part by the numbers registered in the style sheet (which says why), so it is painted where it
+  // is and never lifted out of the page. In a frame: x, y (px), size, show (0 to 1) and cut (how much of the
+  // left side is hidden; round: the corners it keeps); anything else is a plain style. The styles it needs are there only
+  // while something runs. An iPhone moves it by the real thing: it never blinks there, and stays smooth beside a busy page.
+  var SMOOTH = !!window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  function play(e, frames, ms, easing, round) {
+    var uses = {}, corners = round ? ' round ' + round : '';
+    var steps = frames.map(function (f) {
+      var out = {};
+      function real(style, value, byNumber) { uses[style] = byNumber; if (SMOOTH) { out[style] = value; } }
+      Object.keys(f).forEach(function (k) {
+        if (k === 'x' || k === 'y') { real('translate', (f.x || 0) + 'px ' + (f.y || 0) + 'px', 'var(--slide-x) var(--slide-y)'); if (!SMOOTH) { out['--slide-' + k] = f[k] + 'px'; } }
+        else if (k === 'size') { real('scale', String(f[k]), 'var(--size)'); if (!SMOOTH) { out['--size'] = f[k]; } }
+        else if (k === 'show') { real('opacity', f[k], 'var(--show)'); if (!SMOOTH) { out['--show'] = f[k]; } }
+        else if (k === 'cut') { real('clipPath', 'inset(0 0 0 ' + f[k] + 'px' + corners + ')', 'inset(0 0 0 var(--cut-x)' + corners + ')'); if (!SMOOTH) { out['--cut-x'] = f[k] + 'px'; } }
+        else { out[k] = f[k]; }
+      });
+      return out;
+    });
+    if (!SMOOTH) { Object.keys(uses).forEach(function (k) { e.style[k] = uses[k]; }); }
+    var run = { uses: uses, move: e.animate(steps, { duration: ms, easing: easing }) };
+    (e.plays = e.plays || []).push(run);
+    run.end = function () {
+      if (e.plays.indexOf(run) < 0) { return; }
+      e.plays.splice(e.plays.indexOf(run), 1);
+      if (!SMOOTH) { Object.keys(uses).forEach(function (k) { if (!e.plays.some(function (p) { return p.uses[k]; })) { e.style[k] = ''; } }); }
+    };
+    run.move.addEventListener('cancel', run.end);
+    run.move.addEventListener('finish', run.end);
+    return run.move;
+  }
   // A list about to be drawn again: remembers its pictures (taken over by picture(), so none blinks while it is decoded
   // anew) and where each item stood. Called once it is drawn: what stayed glides to its new place, what is new fades in.
   var spare = null;
@@ -562,9 +593,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (first || !box.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
       box.querySelectorAll(items).forEach(function (e) {
         var from = was[e.dataset.id], now = e.getBoundingClientRect();
-        if (!from) { e.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+        if (!from) { play(e, [{ show: 0, size: .96 }, { show: 1, size: 1 }], 180, 'cubic-bezier(.2,.8,.2,1)'); return; }
         var x = from.left - now.left, y = from.top - now.top;
-        if (Math.abs(x) + Math.abs(y) > 1) { e.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+        if (Math.abs(x) + Math.abs(y) > 1) { play(e, [{ x: x, y: y }, { x: 0, y: 0 }], 320, 'cubic-bezier(.2,.8,.2,1)'); }
       });
     };
   }
@@ -857,7 +888,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function widen(b, before) {
     var more = b.offsetWidth - before;
     if (more < 8 || before < 1 || b.classList.contains('off') || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-    b.animate([{ clipPath: 'inset(0 0 0 ' + more + 'px round 22px)' }, { clipPath: 'inset(0 round 22px)' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    play(b, [{ cut: more }, { cut: 0 }], 180, 'cubic-bezier(.2,.8,.2,1)', '22px');
   }
   // The mirror's buttons come and go softly: a class, not the hidden attribute, so they can fade.
   function seen(e, on) { e.classList.toggle('off', !on); }

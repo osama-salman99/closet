@@ -4,6 +4,21 @@
    own: the wood of a clothes hanger, with paler and deeper lights beside it so the field
    reads as light rather than a flat wash. It follows the phone: night when the system
    is dark, a pale morning when it is light, with the same glass and the same light. */
+
+/* What moves or fades does it by one of these numbers, never by transform or opacity itself. For as long as one of those runs,
+   the browser lifts the part out of the page onto a drawing of its own, with whatever lies over it on another, and puts it
+   all back at the end; on a tablet each new drawing is missing for a frame or more, and whole pictures vanished as something beside them moved.
+   A registered number only paints. (--press is a time here, so a pressed button's scale is --size.) PageLayersTest checks. */
+@property --size { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --bright { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --slide-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cut-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* The large ones keep a drawing of their own for good. The sheet not on an iPhone, which chops live text on a lasting one. */
+@supports not (-webkit-touch-callout: none) { .sheet { will-change: transform; } }
+
 /* What the phone keeps clear at its sides (the camera, held sideways). Upright that is nothing, but just after the
    phone is turned back iOS still reports it, and the cards then stayed that much too narrow. So it only counts
    sideways: use these two, never env(safe-area-inset-left) or -right directly. */
@@ -228,10 +243,11 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
     color: var(--text);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background-color var(--state) var(--ease), color var(--state) var(--ease), transform var(--state) var(--ease);
+    transition: background-color var(--state) var(--ease), color var(--state) var(--ease), --size var(--state) var(--ease);
+    scale: var(--size);
 }
-.btn:active { transform: scale(.97); background: rgba(var(--lift), .18); transition-duration: var(--press); }
-.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.btn:active { --size: .97; background: rgba(var(--lift), .18); transition-duration: var(--press); }
+.btn:disabled { opacity: .5; cursor: default; --size: 1; }
 .btn:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 
 /* ── a problem: a strip lit in the app's alarm colour, which nothing else here is. It lies over the room, so nothing moves
@@ -244,11 +260,11 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
     font-size: var(--t-row);
 }
 .bar .notice { position: absolute; left: 0; right: 0; top: calc(100% + 14px); box-shadow: var(--shadow-float); }
-.notice:not([hidden]) { animation: closet-fade var(--state) var(--ease); }
+.notice:not([hidden]) { opacity: var(--show); animation: closet-fade var(--state) var(--ease); }
 /* Signed out: the message carries its own way back in. */
 .notice:has(.signin) { display: flex; align-items: center; gap: 12px; padding-block: 7px; padding-right: 8px; }
 .notice .signin { margin-left: auto; flex: none; }
-@keyframes closet-fade { from { opacity: 0; } }
+@keyframes closet-fade { from { --show: 0; } }
 
 /* ── The fitting room ── the mirror with the looks made so far beside it, then what to wear. */
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; align-items: start; }
@@ -265,8 +281,8 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 .mirror:not(:has(> img))::before { content: ''; position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; background: var(--soft); opacity: .35;
     -webkit-mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; }
 /* The picture before fades out over the new one, so the mirror never blinks empty between two looks. */
-.mirror > img.old, .cpane img.old { animation: closet-out var(--panel) var(--ease) forwards; z-index: 1; }
-@keyframes closet-out { to { opacity: 0; } }
+.mirror > img.old, .cpane img.old { opacity: var(--show); animation: closet-out var(--panel) var(--ease) forwards; z-index: 1; }
+@keyframes closet-out { to { --show: 0; } }
 .mirror > .zoom { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; cursor: zoom-in; transition: background-color var(--state) var(--ease); }
 /* Pressed: the glass lights up a little under the finger. */
 .mirror > .zoom:active { background: rgba(255, 255, 255, .08); transition-duration: var(--press); }
@@ -275,9 +291,9 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 .mirror.turnable > .zoom:active { cursor: grabbing; }
 /* While a look is being made: the mirror dims, a light sweeps down it, and the seconds count up. */
 .veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 16px;
-    transition: opacity var(--state) var(--ease), visibility 0s;
+    opacity: var(--show); transition: --show var(--state) var(--ease), visibility 0s;
     background: linear-gradient(to top, rgba(14, 11, 7, .72), rgba(14, 11, 7, .28) 46%, rgba(14, 11, 7, .18)); color: #F6F2EA; }
-.veil.off { opacity: 0; visibility: hidden; transition: opacity var(--press) var(--leave), visibility 0s linear var(--press); }
+.veil.off { --show: 0; visibility: hidden; transition: --show var(--press) var(--leave), visibility 0s linear var(--press); }
 .veil.off::before { animation: none; }
 .veil::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34%;
     background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--brand) 34%, transparent), transparent);
@@ -288,9 +304,9 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
    Compare, and Spin or Wear it. */
 .mbtn { position: absolute; z-index: 4; min-width: 44px; height: 44px; padding: 0 14px; border-radius: var(--r-full); border: 0; background: var(--glass); box-shadow: var(--glass-lift); color: var(--on-glass);
     font: inherit; font-size: var(--t-row); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
-    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; scale: var(--size); }
 .mbtn svg { flex: none; }
-.mbtn:not(:disabled):active { transform: scale(.96); transition-duration: var(--press); }
+.mbtn:not(:disabled):active { --size: .96; transition-duration: var(--press); }
 .mbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* What the wished-for pieces of this outfit cost together; it opens the list of them. */
 .cost { left: 10px; top: 10px; }
@@ -300,7 +316,7 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 /* Spin plays the look's clip, or has one made once its price was shown. */
 .spin { right: 10px; bottom: 10px; }
 /* The question a first tap asks: the button lights and its new words fade in. */
-.mbtn.sure span { animation: closet-fade var(--state) var(--ease); }
+.mbtn.sure span { opacity: var(--show); animation: closet-fade var(--state) var(--ease); }
 .forget.sure { background: var(--ember); color: #1E0802; }
 .spin.sure { background: var(--gold); color: #1F1508; }
 .spin[aria-pressed="true"] { background: rgba(246, 242, 234, .94); color: #1F1508; }
@@ -312,15 +328,15 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
     box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px -8px rgba(0, 0, 0, .6); }
 .wear:disabled svg { display: none; }
 /* The mirror's buttons come and go softly instead of in one frame. */
-.ctl { transition: opacity var(--state) var(--ease), visibility 0s, background-color var(--state) var(--ease), color var(--state) var(--ease), transform var(--state) var(--ease); }
-.ctl.off { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--press) var(--leave), visibility 0s linear var(--press); }
+.ctl { opacity: var(--show); transition: --show var(--state) var(--ease), visibility 0s, background-color var(--state) var(--ease), color var(--state) var(--ease), --size var(--state) var(--ease); }
+.ctl.off { --show: 0; visibility: hidden; pointer-events: none; transition: --show var(--press) var(--leave), visibility 0s linear var(--press); }
 /* The clip is upright (9:16) and the mirror 3:4: it covers the middle three quarters, full height, and the picture
    under it, the same scene, shows at both sides; its edges fade into it. */
 .mirror > video.clip { position: absolute; top: 0; left: 12.5%; width: 75%; height: 100%; object-fit: cover; display: block; z-index: 1;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-    animation: closet-fade var(--state) var(--ease); }
+    opacity: var(--show); animation: closet-fade var(--state) var(--ease); }
 /* Waiting unseen, loaded ahead for the first drag or Spin. */
-.mirror > video.clip.idle { opacity: 0; animation: none; }
+.mirror > video.clip.idle { --show: 0; animation: none; }
 /* In the strip, a look that has a clip carries the turning arrow. */
 .look { position: relative; }
 .look .turns { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
@@ -333,11 +349,11 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
     padding: 2px; margin: -2px; }
 .looks::-webkit-scrollbar { display: none; }
 .look { flex: none; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r); overflow: hidden; padding: 0; border: 0;
-    background: var(--card); cursor: pointer; touch-action: manipulation; transition: transform var(--state) var(--ease), box-shadow var(--state) var(--ease), filter var(--state) var(--ease); }
+    background: var(--card); cursor: pointer; touch-action: manipulation; scale: var(--size); transition: --size var(--state) var(--ease), box-shadow var(--state) var(--ease), --bright var(--state) var(--ease); }
 .look img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* A picture fills its own shape, so a ring is the one way left to say which is picked. */
 .look.on { box-shadow: 0 0 0 2px var(--gold-ink); }
-.look:active { transform: scale(.96); transition-duration: var(--press); }
+.look:active { --size: .96; transition-duration: var(--press); }
 .look:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 /* The empty frames have a look's own shape, and give way where the strip is short, so none is cut off at its foot. */
 .look.blank { flex: 0 1 auto; min-height: 40px; cursor: default; background: var(--hollow); display: grid; place-items: center; }
@@ -357,11 +373,11 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 .rail::-webkit-scrollbar { display: none; }
 .piece { flex: none; width: 104px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .piece .pic { position: relative; display: block; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; background: var(--tile);
-    transition: transform var(--state) var(--ease), box-shadow var(--state) var(--ease), filter var(--state) var(--ease); }
+    scale: var(--size); transition: --size var(--state) var(--ease), box-shadow var(--state) var(--ease), --bright var(--state) var(--ease); }
 /* multiply: the photo's own white takes the tile's shade. */
 .piece .pic img { width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; }
 .piece.on .pic { box-shadow: 0 0 0 2px var(--gold-ink); }
-.piece:active .pic { transform: scale(.96); transition-duration: var(--press); }
+.piece:active .pic { --size: .96; transition-duration: var(--press); }
 .piece:focus-visible { outline: none; }
 .piece:focus-visible .pic { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 .piece .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 7px;
@@ -380,20 +396,20 @@ h2 { font-size: var(--t-row); font-weight: 700; line-height: 20px; letter-spacin
 .shop { display: flex; align-items: center; gap: 3px; height: 26px; min-width: 0; font-size: var(--t-small); font-weight: 500; line-height: 16px; color: var(--soft); }
 .shop span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shop svg { flex: none; width: 12px; height: 12px; }
-a.shop { position: relative; color: var(--gold-ink); text-decoration: none; touch-action: manipulation; transition: opacity var(--state) var(--ease); }
+a.shop { position: relative; color: var(--gold-ink); text-decoration: none; touch-action: manipulation; opacity: var(--show); transition: --show var(--state) var(--ease); }
 a.shop::after { content: ''; position: absolute; inset: -4px 0 -14px; }
-a.shop:active { opacity: .45; transition-duration: var(--press); }
+a.shop:active { --show: .45; transition-duration: var(--press); }
 a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; border-radius: 8px; }
 
 /* The picked piece's way to change it, in the picture's corner; its touch area reaches 44pt. */
 .cell { position: relative; flex: none; }
 .more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
     background: rgba(19, 16, 12, .78); color: #F6F2EA; cursor: pointer; touch-action: manipulation;
-    transition: opacity var(--state) var(--ease), visibility 0s, transform var(--state) var(--ease); }
+    opacity: var(--show); scale: var(--size); transition: --show var(--state) var(--ease), visibility 0s, --size var(--state) var(--ease); }
 .more::after { content: ''; position: absolute; inset: -7px; }
-.more:active { transform: scale(.9); transition-duration: var(--press); }
+.more:active { --size: .9; transition-duration: var(--press); }
 /* It grows out of the corner when its piece is picked and shrinks back when another is, rather than popping. */
-.more.off { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.9); transition: opacity var(--press) var(--leave), transform var(--press) var(--leave), visibility 0s linear var(--press); }
+.more.off { --show: 0; visibility: hidden; pointer-events: none; --size: .9; transition: --show var(--press) var(--leave), --size var(--press) var(--leave), visibility 0s linear var(--press); }
 .more:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* The last card of every row adds a piece to it. */
 .piece.add .pic { display: grid; place-items: center; background: none; border: 1px dashed rgba(var(--lift), .42); color: var(--soft); }
@@ -440,22 +456,22 @@ a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; 
     .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 4px; border: 0; border-radius: 20px; background: none; color: var(--soft);
         font: inherit; font-size: var(--t-tiny); font-weight: 500; cursor: pointer; touch-action: manipulation; transition: color var(--state) var(--ease), background-color var(--state) var(--ease); }
     .tab .th { width: 100%; height: 48px; border-radius: var(--r); display: grid; place-items: center; overflow: hidden; background: var(--hollow);
-        transition: transform var(--state) var(--ease); }
+        scale: var(--size); transition: --size var(--state) var(--ease); }
     .tab .th.full { background: var(--tile); }
     .tab .th { position: relative; }
     .tab .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; }
-    .tab .th.fresh > * { animation: closet-fade var(--state) var(--ease); }
+    .tab .th.fresh > * { opacity: var(--show); animation: closet-fade var(--state) var(--ease); }
     .tab[data-tab="place"] .th { color: var(--gold-ink); }
     .tab .tl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 14px; }
     .tab.on { color: var(--text); background: var(--picked); }
-    .tab:active .th { transform: scale(.94); transition-duration: var(--press); }
+    .tab:active .th { --size: .94; transition-duration: var(--press); }
     .tab:focus-visible { outline: none; }
     .tab:focus-visible .th { outline: 2px solid var(--gold-ink); outline-offset: 3px; }
     /* The rows lie on top of each other and only the open one shows, so each keeps how far it was scrolled and the
        shelf is always as tall as its tallest row: nothing below moves when another opens. */
     .shelf { display: grid; margin-top: 10px; }
-    .shelf .row { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; visibility: hidden; opacity: 0; transition: opacity var(--state) var(--ease), visibility 0s linear var(--press); }
-    .shelf .row.on { visibility: visible; opacity: 1; transition: opacity var(--state) var(--ease); }
+    .shelf .row { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; visibility: hidden; --show: 0; opacity: var(--show); transition: --show var(--state) var(--ease), visibility 0s linear var(--press); }
+    .shelf .row.on { visibility: visible; --show: 1; transition: --show var(--state) var(--ease); }
     .shelf .row h2 { display: none; }
     .piece { width: 108px; }
     /* The places fill the shelf: each a picture of the twin standing there, once there is one. */
@@ -472,12 +488,12 @@ a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; 
     .shelf .place.on { box-shadow: 0 0 0 2px var(--gold-ink); }
     /* No picture to hide: the tint says it. */
     .shelf .place.on:not(:has(img)) { background: var(--picked); box-shadow: none; }
-    .shelf .place { transition: background-color var(--state) var(--ease), box-shadow var(--state) var(--ease), transform var(--state) var(--ease); }
-    .shelf .place:active { transform: scale(.97); transition-duration: var(--press); }
+    .shelf .place { scale: var(--size); transition: background-color var(--state) var(--ease), box-shadow var(--state) var(--ease), --size var(--state) var(--ease); }
+    .shelf .place:active { --size: .97; transition-duration: var(--press); }
 }
 
 /* ── The sheet for a new piece, or for changing one (the shared sheet: osmosis-sheet.js moves it) ── */
-.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .55); opacity: 0; transition: opacity var(--panel) var(--ease); }
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .55); opacity: 0; will-change: opacity; transition: opacity var(--panel) var(--ease); }
 .scrim.on { opacity: 1; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; width: min(100%, 640px); max-height: calc(94vh / var(--z, 1)); display: flex; flex-direction: column;
     /* It hangs on <html>, outside the body, so it brings the body's type with it. */
@@ -492,11 +508,11 @@ a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; 
 .sheet .stop h3 { flex: 1; margin: 0; font-size: var(--t-body); font-weight: 700; text-align: center; min-width: 0; letter-spacing: -.01em; }
 /* Its two buttons: Cancel tinted, the one that finishes filled; 36 tall, their touch area 44. Both as wide, so the title stands in the middle. */
 .sheet .tb { position: relative; flex: none; min-width: 84px; height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-full); background: var(--tint); font: inherit; font-size: var(--t-row); font-weight: 700; line-height: 1;
-    color: var(--text); letter-spacing: -.01em; cursor: pointer; touch-action: manipulation; transition: background-color var(--state) var(--ease), color var(--state) var(--ease), transform var(--state) var(--ease); }
+    color: var(--text); letter-spacing: -.01em; cursor: pointer; touch-action: manipulation; transition: background-color var(--state) var(--ease), color var(--state) var(--ease), --size var(--state) var(--ease); scale: var(--size); }
 .sheet .tb::after { content: ''; position: absolute; inset: -4px 0; }
 .sheet .tb.r { background: var(--gold); color: #1F1508; }
 .sheet span.tb { visibility: hidden; }
-.sheet .tb:not(:disabled):active { transform: scale(.96); transition-duration: var(--press); }
+.sheet .tb:not(:disabled):active { --size: .96; transition-duration: var(--press); }
 .sheet .tb:disabled { background: var(--well); color: var(--soft); cursor: default; }
 .sheet .tb:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 .sheet .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
@@ -506,7 +522,7 @@ a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; 
 .lead .fields { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .shot { width: 100%; height: 100%; padding: 0; border-radius: var(--r); overflow: hidden; display: grid; place-items: center; align-content: center; gap: 6px;
     border: 1px dashed rgba(var(--lift), .42); background: var(--well); color: var(--soft); font: inherit; font-size: var(--t-row); font-weight: 500; --tile: var(--tile-on-card);
-    cursor: pointer; touch-action: manipulation; transition: transform var(--state) var(--ease), border-color var(--state) var(--ease); }
+    cursor: pointer; touch-action: manipulation; scale: var(--size); transition: --size var(--state) var(--ease), border-color var(--state) var(--ease); }
 /* The whole photo shows, on the same tile as in the wardrobe. */
 .shot:has(img) { border: 0; background: var(--tile); }
 .shot { position: relative; }
@@ -515,7 +531,7 @@ a.shop:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; 
 /* Reading a shop's page: a small turning ring where the photo will appear. */
 .shot .reading { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: closet-ring 800ms linear infinite; }
 @keyframes closet-ring { to { transform: rotate(360deg); } }
-button.shot:active { transform: scale(.97); transition-duration: var(--press); }
+button.shot:active { --size: .97; transition-duration: var(--press); }
 .shot:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 .form { display: flex; flex-direction: column; gap: 12px; }
 /* The day's usage: one card per kind of picture, a big number left, a bar that empties, when it comes back. */
@@ -540,10 +556,10 @@ button.shot:active { transform: scale(.97); transition-duration: var(--press); }
 
 /* To buy: one row a piece, its photo, name, price and shop, and a button that says it has been ordered. */
 .buys { padding: 0 16px; border-radius: var(--r-card); background: var(--well); --tile: var(--tile-on-page); }
-.buy { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; transition: opacity var(--state) var(--ease); }
+.buy { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; opacity: var(--show); transition: --show var(--state) var(--ease); }
 /* The hairline starts under the words, not under the photo. */
 .buy + .buy::before { content: ''; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line); }
-.buy.gone { opacity: .4; }
+.buy.gone { --show: .4; }
 .buy .pic { width: 56px; height: 56px; border-radius: var(--r); overflow: hidden; background: var(--tile); }
 .buy .pic img { width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; }
 .buy .bt { min-width: 0; display: flex; flex-direction: column; }
@@ -553,8 +569,8 @@ button.shot:active { transform: scale(.97); transition-duration: var(--press); }
 /* As wide either way, so ticking it moves nothing. */
 .buy .got { flex: none; min-width: 106px; padding: 0 12px; background: var(--tint); display: flex; align-items: center; justify-content: center; gap: 6px; }
 .buy .got svg { width: 18px; height: 18px; flex: none; }
-.buy .got .tick { opacity: 0; transition: opacity var(--state) var(--ease); }
-.buy .got.on .tick { opacity: 1; }
+.buy .got .tick { --show: 0; opacity: var(--show); transition: --show var(--state) var(--ease); }
+.buy .got.on .tick { --show: 1; }
 .buy .got.on { background: var(--picked); box-shadow: none; }
 .buy .got:not(.on) { color: var(--soft); }
 .buy .got:disabled { cursor: default; }
@@ -571,9 +587,9 @@ button.shot:active { transform: scale(.97); transition-duration: var(--press); }
 .fld input { display: block; width: 100%; min-height: 46px; padding: 0 16px 0 43px; border-radius: var(--r); border: 0; background: var(--well);
     color: var(--text); font: inherit; outline: none; -webkit-appearance: none; appearance: none; }
 /* A link field opens what it holds: an arrow at its end. */
-.fld .go { position: absolute; right: 0; top: 0; width: 46px; height: 46px; display: grid; place-items: center; color: var(--gold-ink); border-radius: var(--r); touch-action: manipulation; transition: opacity var(--state) var(--ease); }
+.fld .go { position: absolute; right: 0; top: 0; width: 46px; height: 46px; display: grid; place-items: center; color: var(--gold-ink); border-radius: var(--r); touch-action: manipulation; opacity: var(--show); transition: --show var(--state) var(--ease); }
 .fld .go svg { width: 18px; height: 18px; }
-.fld .go:active { opacity: .45; transition-duration: var(--press); }
+.fld .go:active { --show: .45; transition-duration: var(--press); }
 .fld .go:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
 .fld.opens input { padding-right: 46px; }
 .fld input { transition: box-shadow var(--state) var(--ease); }
@@ -585,23 +601,23 @@ button.shot:active { transform: scale(.97); transition-duration: var(--press); }
 /* ── A look, as large as the screen allows; a tap anywhere puts it back ── */
 /* One row and one column no larger than the screen, or a wide window cut the look off at the knees. */
 .viewer { position: fixed; inset: 0; z-index: 60; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 12px; border: 0; background: rgba(10, 8, 5, .94); cursor: zoom-out;
-    animation: closet-layer var(--panel) var(--ease); }
+    opacity: var(--show); scale: var(--size); animation: closet-layer var(--panel) var(--ease); }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: var(--r-card); display: block; }
 /* Two looks side by side over the whole screen, the strip of looks below to choose them. On <html>: the body is
    clipped short on iOS. */
 .compare { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 12px; background: #100D09; color: #F6F2EA;
     font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: calc(8px + env(safe-area-inset-top)) max(12px, var(--safe-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, var(--safe-left));
-    animation: closet-layer var(--panel) var(--ease); }
-@keyframes closet-layer { from { opacity: 0; transform: scale(.96); } }
+    opacity: var(--show); scale: var(--size); animation: closet-layer var(--panel) var(--ease); }
+@keyframes closet-layer { from { --show: 0; --size: .96; } }
 @media (display-mode: standalone) { .compare { position: absolute; height: 100vh; } }
 html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
-.compare.going, .viewer.going { animation: none; opacity: 0; transform: scale(.96); transition: opacity var(--state) var(--leave), transform var(--state) var(--leave); pointer-events: none; }
+.compare.going, .viewer.going { animation: none; --show: 0; --size: .96; transition: --show var(--state) var(--leave), --size var(--state) var(--leave); pointer-events: none; }
 .chead { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-left: 4px; }
 .chead h3 { margin: 0; font-size: var(--t-body); font-weight: 700; }
-.chead .tb { position: relative; min-width: 84px; height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-full); background: rgba(255, 255, 255, .14); font: inherit; font-size: var(--t-row); font-weight: 700; line-height: 1; color: #F6F2EA; cursor: pointer; touch-action: manipulation; transition: transform var(--state) var(--ease); }
+.chead .tb { position: relative; min-width: 84px; height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-full); background: rgba(255, 255, 255, .14); font: inherit; font-size: var(--t-row); font-weight: 700; line-height: 1; color: #F6F2EA; cursor: pointer; touch-action: manipulation; scale: var(--size); transition: --size var(--state) var(--ease); }
 .chead .tb::after { content: ''; position: absolute; inset: -4px 0; }
-.chead .tb:active { transform: scale(.96); transition-duration: var(--press); }
+.chead .tb:active { --size: .96; transition-duration: var(--press); }
 .cpanes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cpane { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-card); overflow: hidden; background: rgba(255, 255, 255, .05); transition: box-shadow var(--state) var(--ease); cursor: pointer; touch-action: manipulation; }
 .cpane { position: relative; }
@@ -625,16 +641,17 @@ html.ios-app .compare { padding-top: calc(8px + max(env(safe-area-inset-top), va
     .free:hover { background: rgba(var(--lift), .07); }
     .sheet .tb.l:hover { background: rgba(var(--lift), .18); }
     .sheet .tb.r:not(:disabled):hover { background: color-mix(in srgb, var(--gold) 88%, #fff); }
-    a.shop:hover, .fld .go:hover { opacity: .75; }
-    .piece:not(.on):not(.add):hover .pic, .look:not(.on):not(.blank):hover { filter: brightness(.94); }
+    a.shop:hover, .fld .go:hover { --show: .75; }
+    .piece .pic, .look { filter: brightness(var(--bright)); }
+    .piece:not(.on):not(.add):hover .pic, .look:not(.on):not(.blank):hover { --bright: .94; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .field, .veil::before, .shot .reading { animation: none; }
     .mbar i, .free { transition: none; }
     .compare, .viewer, .notice:not([hidden]), .mbtn.sure span, .tab .th.fresh > * { animation: closet-fade var(--state) linear; }
-    .compare.going, .viewer.going { transform: none; }
-    .btn, .btn:active, .sheet .tb, .chead .tb, .piece .pic, .look, .tab .th, .shelf .place { transition: none; transform: none; }
+    .compare.going, .viewer.going { --size: 1; }
+    .btn, .btn:active, .sheet .tb, .chead .tb, .piece .pic, .look, .tab .th, .shelf .place { transition: none; --size: 1; }
     .shelf .row, .shelf .row.on { transition: none; }
     .more, .more.off, .ctl, .ctl.off, .buy, .buy .got .tick { transition: none; }
 }
